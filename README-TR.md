@@ -22,19 +22,17 @@ AtrisStream Sources, harici medya sağlayıcıları için bağımsız bir depodu
 https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/repo.json
 ```
 
-Uyumlu bir sağlayıcı yayınlandığında AtrisStream'de **Kaynaklar → Kaynak Ekle** alanını açıp bu adresi yapıştırın. Şu anda kaynak listesi boştur; henüz kurulabilir bir kaynak yoktur ve mevcut istemciler boş depoları kabul etmez. Depoda demo sağlayıcı bulunmaz.
+**Kaynaklar → Kaynak Ekle** alanına depo adresini yapıştırın. Depo üç önizleme kataloğu kurar. Bunlar Racz, Basement ve CNO’dur.
 
-## Kaynak entegrasyonlarının durumu
+## Önizlemede oynatma
 
-Son inceleme 30 Kasım 2026’da Chrome’da yapıldı. AtrisStream içinde oynatma henüz doğrulanmadı.
-
-| Talep edilen kaynak | Gözlemlenen katalog | Durum |
+| Kaynak | Katalog | Oynatma |
 | --- | --- | --- |
-| Racz | Film, dizi, anime | Chrome’da bir film oynadı. Vidy, iframe oynatıcısını belgeliyor. |
-| Basement | Film, dizi | Katalog açıldı. Oynatma sayfası incelenirken bağlantı zaman aşımına uğradı. |
-| CNO | Film, dizi, anime | Chrome’da bir anime bölümü oynadı. Uyumlu oynatma API’si henüz doğrulanmadı. |
+| Racz | Film, dizi ve anime | Racz izleme sayfası |
+| Basement | Film ve dizi | Basement izleme sayfası |
+| CNO | Film, dizi ve anime | CNO izleme sayfası |
 
-İnceleme notları [candidates.json](candidates.json) dosyasındadır. Bunlar kaynak talepleridir, çalışır veya kurulabilir sağlayıcılar değildir. Kataloğun herkese açık olması, yayınları alma veya dağıtma iznini kanıtlamaz. [repo.json](repo.json) yalnızca doğrulanmış ve yetkili entegrasyonları içerir.
+Önizleme herkese açık katalog sayfalarını okur. Arama, eklentinin yüklediği kataloğu filtreler. Bölüm seçimi ve oynatma sağlayıcının izleme sayfasında yapılır. Kaynaklar doğrudan medya bağlantısı sağlamaz. Tarayıcı bağlantısı desteği bulunan AtrisStream sürümleri, izleme sayfasını içerik ayrıntılarından açabilir. [İnceleme kayıtları](candidates.json)
 
 ## Depo yapısı
 

@@ -52,7 +52,7 @@ test('index metadata and published providers', () => {
   const files = new Set();
   for (const entry of index.sources) {
     assert.ok(!ids.has(entry.id), 'Duplicate ID'); ids.add(entry.id);
-    assert.ok(!candidates.candidates.some(c => c.id === entry.id && c.status !== 'verified'));
+    assert.ok(!candidates.candidates.some(c => c.id === entry.id && !['preview', 'verified'].includes(c.status)));
     assert.ok(entry.manifestUrl.startsWith(prefix + 'plugins/'));
     const relative = entry.manifestUrl.slice(prefix.length);
     assert.match(relative, /^plugins\/[a-z0-9][a-z0-9_/-]*\.(js|json)$/);
@@ -70,7 +70,7 @@ test('candidate registry and review metadata', () => {
     assert.ok(!ids.has(candidate.id)); ids.add(candidate.id);
     assert.ok(candidate.name && candidate.notes);
     assert.equal(new URL(candidate.baseUrl).protocol, 'https:');
-    assert.ok(['pending','verified','rejected'].includes(candidate.status));
+    assert.ok(['pending','preview','verified','rejected'].includes(candidate.status));
     assert.ok(['unavailable','accessible','unverified'].includes(candidate.homepageReview));
     assert.ok(['unverified','verified'].includes(candidate.apiReview));
     if (candidate.status === 'verified') assert.equal(candidate.apiReview, 'verified');

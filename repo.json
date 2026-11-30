@@ -1,6 +1,51 @@
 {
   "name": "AtrisStream Sources",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "homepage": "https://github.com/merteren97/AtrisStream-Sources",
-  "sources": []
+  "sources": [
+    {
+      "id": "racz",
+      "name": "Racz (Preview)",
+      "supportedTypes": [
+        "MOVIE",
+        "TV",
+        "ANIME"
+      ],
+      "languages": [
+        "tr"
+      ],
+      "version": "0.1.0",
+      "driverType": "JS_PLUGIN",
+      "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/racz.js"
+    },
+    {
+      "id": "basement",
+      "name": "Basement (Preview)",
+      "supportedTypes": [
+        "MOVIE",
+        "TV"
+      ],
+      "languages": [
+        "tr"
+      ],
+      "version": "0.1.0",
+      "driverType": "JS_PLUGIN",
+      "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/basement.js"
+    },
+    {
+      "id": "cno",
+      "name": "CNO (Preview)",
+      "supportedTypes": [
+        "MOVIE",
+        "TV",
+        "ANIME"
+      ],
+      "languages": [
+        "en"
+      ],
+      "version": "0.1.0",
+      "driverType": "JS_PLUGIN",
+      "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/cno.js"
+    }
+  ]
 }

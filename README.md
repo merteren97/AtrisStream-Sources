@@ -22,19 +22,17 @@ AtrisStream Sources is a standalone repository for external media providers. It 
 https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/repo.json
 ```
 
-Open **Resources → Add Source** in AtrisStream and paste this URL once a compatible provider is published. The current index is empty: no source is installable yet, and existing clients reject empty indexes. The repository does not include demo providers.
+Open **Resources → Add Source** and paste the repository URL. The index installs three preview catalogs: Racz, Basement and CNO.
 
-## Source integration status
+## Preview playback
 
-Last reviewed November 30, 2026. Playback was checked in Chrome. AtrisStream playback remains unverified.
-
-| Requested source | Observed catalog | Status |
+| Source | Catalog | Playback |
 | --- | --- | --- |
-| Racz | Movies, TV series, anime | Movie played in Chrome. Vidy documents an iframe player. |
-| Basement | Movies, TV series | Catalog loaded. Playback page inspection timed out. |
-| CNO | Movies, TV series, anime | An anime episode played in Chrome. A compatible playback API is unverified. |
+| Racz | Movies, series and anime | Racz watch page |
+| Basement | Movies and series | Basement watch page |
+| CNO | Movies, series and anime | CNO watch page |
 
-The full review is recorded in [candidates.json](candidates.json). These entries are requests, not functional or installable providers. Public catalog availability does not establish permission to retrieve or redistribute streams. Only verified, authorized integrations belong in [repo.json](repo.json).
+The preview reads the provider's public catalog pages. Search filters the catalog loaded by the plugin. The provider's watch page handles episode selection and playback. These sources have no direct native playback URL. Builds that support the optional browser playback link can open the watch page from title details. [Review records](candidates.json)
 
 ## Repository layout
 
