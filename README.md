@@ -1,55 +1,90 @@
 # AtrisStream Sources
 
-Independent source-plugin repository for [AtrisStream](https://github.com/merteren97/AtrisStream). Intended for the Desktop (Rust/QuickJS) and Android TV (Kotlin/QuickJS) source engines.
+[![Validate sources](https://github.com/merteren97/AtrisStream-Sources/actions/workflows/validate.yml/badge.svg)](https://github.com/merteren97/AtrisStream-Sources/actions/workflows/validate.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Install / Kurulum
+**Extensible media source plugins and repository index for AtrisStream Desktop and Android TV.**
 
-1. Open **Kaynaklar / Resources** in AtrisStream.
-2. Paste the following repository URL and choose **Kaynak Ekle / Add Source**.
+[English](README.md) · [Türkçe](README-TR.md) · [AtrisStream](https://github.com/merteren97/AtrisStream)
 
-```
+## Overview
+
+AtrisStream Sources is a standalone repository for external media providers. It separates source integrations from application releases and uses the same source contracts on Desktop (Rust/QuickJS) and Android TV (Kotlin/QuickJS).
+
+- JSON manifests for declarative source configuration.
+- QuickJS plugins for authorized media APIs that need custom parsing.
+- A central repository index for bulk imports.
+- Shared plugin templates, metadata conventions and automated validation.
+
+## Repository URL
+
+```text
 https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/repo.json
 ```
 
-3. Find **AtrisStream Demo (HLS)** in the installed list and run **Test Et / Test**.
-4. Open its HLS Playback Test item to check the player. The test video is the same Mux test URL used by the main application's sample plugin. Network playback and actual Desktop/Android execution must be verified in the apps.
+Open **Resources → Add Source** in AtrisStream and paste this URL once a compatible provider is published. The current index is empty: no source is installable yet, and existing clients reject empty indexes. The repository does not include demo providers.
 
-## Sources / Kaynaklar
+## Source integration status
 
-| Source | Status |
-| --- | --- |
-| AtrisStream Demo (HLS) | Indexed test plugin |
-| Racz | Pending; page unavailable during evaluation |
-| Basement | Pending; authorized API not verified |
-| CNO | Pending; page unavailable during evaluation |
+Last reviewed: November 30, 2026.
 
-Only the demo is distributed by `repo.json`. Requested sites are recorded in [candidates.json](candidates.json); they are not installable providers. An accessible website is not evidence of playback or distribution permission. Implement integrations only using authorized interfaces and media. No access-control or DRM bypass is included.
+| Requested source | Observed catalog | Status |
+| --- | --- | --- |
+| Racz | Not verified | Homepage unavailable during review |
+| Basement | Movies, TV series | Public catalog reachable; authorized API not verified |
+| CNO (Sky) | Movies, TV series, anime | Public catalog reachable; authorized API not verified |
 
-## Layout / Dizin yapısı
+The full review is recorded in [candidates.json](candidates.json). These entries are requests, not functional or installable providers. Public catalog availability does not establish permission to retrieve or redistribute streams. Only verified, authorized integrations belong in [repo.json](repo.json).
 
-- `repo.json`: installable source index; absolute raw URLs are required by the current clients.
-- `plugins/`: indexed plugins.
-- `templates/`: JS and JSON starter files, not indexed.
-- `schemas/`: repository index schema.
-- `tests/`: offline compatibility checks.
-- `candidates.json`: pending source requests, separate from the installable list.
+## Repository layout
 
-## Development / Geliştirme
+```text
+AtrisStream-Sources/
+├── repo.json                     # Installable source index
+├── candidates.json               # Requested integrations and review status
+├── plugins/                      # Published providers
+├── templates/
+│   ├── plugin.js                 # QuickJS starter
+│   └── manifest.json             # JSON manifest starter
+├── schemas/
+│   └── repo.schema.json          # Index format
+├── tests/
+│   └── sources.test.cjs          # Offline validation
+├── .github/workflows/
+│   └── validate.yml              # CI
+├── README.md
+├── README-TR.md
+└── LICENSE
+```
 
-Use the same contract as the [AtrisStream source templates](https://github.com/merteren97/AtrisStream/tree/main/docs/source-templates). JS plugins declare a JSON-compatible global `var manifest = {...};` and synchronous global functions `getHome`, `browse`, `search`, `getDetails`, `getEpisodes` and `getStreams`. The application supplies `httpGet` and `httpPost`; do not assume a browser DOM, Node.js modules or browser fetch. Return JSON-compatible values (JSON strings work on both engines).
+## Developing a provider
 
-Before indexing a new provider, verify its metadata, licensing/permission, catalog, search, details, episodes (if applicable), streams and subtitles. Keep failed or incomplete providers outside the index. Update the plugin and index versions together.
+Follow the [AtrisStream source engine contracts](https://github.com/merteren97/AtrisStream/blob/main/CONTRIBUTING.md).
 
-Run the offline checks with Node.js 20+:
+1. Confirm permission to access the source's catalog and playback interface. Use documented or explicitly authorized APIs.
+2. Start with a [JSON manifest](templates/manifest.json) or [QuickJS plugin](templates/plugin.js). Assign a unique ID, semantic version, supported media types and languages.
+3. Implement and verify home, browsing, search, details, episodes and playback as applicable.
+4. Test on Desktop and Android TV. Add a provider-specific regression test.
+5. Publish the provider in `plugins/` and register its absolute raw URL in `repo.json`. Update versions together.
+
+QuickJS plugins declare a JSON-compatible global `var manifest = {...};` and expose synchronous functions `getHome`, `browse`, `search`, `getDetails`, `getEpisodes` and `getStreams`. The application supplies `httpGet` and `httpPost`; browser DOM, Node.js modules and browser fetch are not available. Both drivers accept the expected JSON return shapes.
+
+Do not include secrets, access-control bypasses or unauthorized media extraction.
+
+## Validation
+
+Requires Node.js 20 or newer; no npm dependencies are needed.
 
 ```sh
 node --test tests/sources.test.cjs
 ```
 
-These tests check index consistency and demo return shapes in a Node VM; they do not replace device, QuickJS or live-stream tests.
+CI runs the offline checks on pushes and pull requests. These validate repository metadata, the separation of candidates from published sources, template syntax and the source contracts. Actual QuickJS execution, network behavior and playback still need to be tested in the applications.
 
-## Updates / Güncellemeler
+## Updates
 
-The current AtrisStream importer stores the downloaded plugin configuration locally. Re-import the repository URL to pick up new plugin versions; automatic background updates are not implemented by this repository.
+The current importer downloads and stores plugin configurations locally. Re-import the repository URL after a provider is updated. Automatic client-side updates are not implemented by this repository.
 
-License: see [LICENSE](LICENSE). Third-party media and services retain their own terms.
+## License
+
+Source code is licensed under the [MIT License](LICENSE). Third-party services and media remain subject to their respective rights and terms.

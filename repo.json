@@ -1,21 +1,6 @@
 {
   "name": "AtrisStream Sources",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "homepage": "https://github.com/merteren97/AtrisStream-Sources",
-  "sources": [
-    {
-      "id": "atris-demo-hls",
-      "name": "AtrisStream Demo (HLS)",
-      "version": "1.0.0",
-      "driverType": "JS_PLUGIN",
-      "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/demo-hls.js",
-      "supportedTypes": [
-        "MOVIE"
-      ],
-      "languages": [
-        "en",
-        "tr"
-      ]
-    }
-  ]
+  "sources": []
 }

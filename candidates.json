@@ -1,26 +1,42 @@
 {
-  "description": "Requested sources under evaluation. Not loaded by AtrisStream. No functioning provider or playback permission has been established.",
+  "description": "Source integration requests; this catalog is not consumed by the AtrisStream installer.",
+  "lastReviewed": "2026-11-30",
   "candidates": [
     {
       "id": "racz",
       "name": "Racz",
       "baseUrl": "https://www.racz.to/tr",
       "status": "pending",
-      "notes": "Page could not be retrieved; API, permissions and integration unverified."
+      "homepageReview": "unavailable",
+      "apiReview": "unverified",
+      "notes": "The supplied URL and non-www variant could not be retrieved during review. Catalog, API and playback permission are unverified."
     },
     {
       "id": "basement",
       "name": "Basement",
       "baseUrl": "https://basement.rest/",
       "status": "pending",
-      "notes": "Homepage retrieved; documented authorized playback API and permissions unverified."
+      "homepageReview": "accessible",
+      "apiReview": "unverified",
+      "observedTypes": [
+        "MOVIE",
+        "TV"
+      ],
+      "notes": "Public HTML homepage displays popular movies and series and advertises no subscription. No documented authorized playback API or distribution permission was established."
     },
     {
       "id": "cno",
-      "name": "CNO",
+      "name": "CNO (Sky)",
       "baseUrl": "https://beta.cno.to/",
       "status": "pending",
-      "notes": "Page could not be retrieved; API, permissions and integration unverified."
+      "homepageReview": "accessible",
+      "apiReview": "unverified",
+      "observedTypes": [
+        "MOVIE",
+        "TV",
+        "ANIME"
+      ],
+      "notes": "Public HTML homepage displays movies, TV and anime and advertises free HD/4K playback. No documented authorized playback API or distribution permission was established."
     }
   ]
 }
