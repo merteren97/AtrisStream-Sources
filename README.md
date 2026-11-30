@@ -26,13 +26,13 @@ Open **Resources → Add Source** in AtrisStream and paste this URL once a compa
 
 ## Source integration status
 
-Last reviewed: November 30, 2026, using rendered pages from connected Chrome tabs. Playback was not tested.
+Last reviewed November 30, 2026. Playback was checked in Chrome. AtrisStream playback remains unverified.
 
 | Requested source | Observed catalog | Status |
 | --- | --- | --- |
-| Racz | Movies, TV series, anime | Browser catalog reachable; API link visible, authorization not verified |
-| Basement | Movies, TV series | Public catalog reachable; authorized API not verified |
-| CNO | Movies, TV series, anime | Public catalog reachable; authorized API not verified |
+| Racz | Movies, TV series, anime | Movie played in Chrome. Vidy documents an iframe player. |
+| Basement | Movies, TV series | Catalog loaded. Playback page inspection timed out. |
+| CNO | Movies, TV series, anime | An anime episode played in Chrome. A compatible playback API is unverified. |
 
 The full review is recorded in [candidates.json](candidates.json). These entries are requests, not functional or installable providers. Public catalog availability does not establish permission to retrieve or redistribute streams. Only verified, authorized integrations belong in [repo.json](repo.json).
 

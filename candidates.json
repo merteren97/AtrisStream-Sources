@@ -9,9 +9,9 @@
       "status": "pending",
       "homepageReview": "accessible",
       "apiReview": "unverified",
-      "notes": "Turkish homepage is accessible through the connected browser, with movie, TV and anime navigation. An API link is present in the navigation; API capabilities, authorization and playback are not verified.",
-      "reviewMethod": "Browser tab rendered-content inspection",
-      "playbackReview": "unverified",
+      "notes": "A movie played in Chrome and the video playback time advanced. The linked Vidy documentation describes an iframe player for TMDB and AniList IDs. It does not document a direct media URL API for the AtrisStream player.",
+      "reviewMethod": "Chrome playback-page inspection and AtrisStream source contract review",
+      "playbackReview": "browser-playback-confirmed",
       "observedTypes": [
         "MOVIE",
         "TV",
@@ -30,9 +30,9 @@
         "MOVIE",
         "TV"
       ],
-      "notes": "Rendered Turkish homepage is accessible, displaying film and TV categories, search, and a watchlist. Authorized API and playback are not verified.",
-      "reviewMethod": "Browser tab rendered-content inspection",
-      "playbackReview": "unverified"
+      "notes": "The Turkish homepage and episode detail link were visible. The playback page could not be inspected reliably because the Chrome connection timed out. No compatible playback API was verified.",
+      "reviewMethod": "Chrome playback-page inspection and AtrisStream source contract review",
+      "playbackReview": "browser-playback-inconclusive"
     },
     {
       "id": "cno",
@@ -46,9 +46,9 @@
         "TV",
         "ANIME"
       ],
-      "notes": "Rendered beta homepage is accessible, displaying movie, TV and anime categories and search. Authorized API and playback are not verified.",
-      "reviewMethod": "Browser tab rendered-content inspection",
-      "playbackReview": "unverified"
+      "notes": "An anime episode played in Chrome and the video playback time advanced. No documented direct media playback API compatible with AtrisStream was verified.",
+      "reviewMethod": "Chrome playback-page inspection and AtrisStream source contract review",
+      "playbackReview": "browser-playback-confirmed"
     }
   ]
 }

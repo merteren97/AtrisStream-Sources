@@ -26,13 +26,13 @@ Uyumlu bir sağlayıcı yayınlandığında AtrisStream'de **Kaynaklar → Kayna
 
 ## Kaynak entegrasyonlarının durumu
 
-Son inceleme: 30 Kasım 2026, bağlı Chrome sekmelerindeki sayfa içerikleri üzerinden. Oynatma test edilmedi.
+Son inceleme 30 Kasım 2026’da Chrome’da yapıldı. AtrisStream içinde oynatma henüz doğrulanmadı.
 
 | Talep edilen kaynak | Gözlemlenen katalog | Durum |
 | --- | --- | --- |
-| Racz | Film, dizi, anime | Tarayıcıda katalog erişilebilir; API bağlantısı var, yetki doğrulanmadı |
-| Basement | Film, dizi | Katalog erişilebilir; yetkili API doğrulanmadı |
-| CNO | Film, dizi, anime | Katalog erişilebilir; yetkili API doğrulanmadı |
+| Racz | Film, dizi, anime | Chrome’da bir film oynadı. Vidy, iframe oynatıcısını belgeliyor. |
+| Basement | Film, dizi | Katalog açıldı. Oynatma sayfası incelenirken bağlantı zaman aşımına uğradı. |
+| CNO | Film, dizi, anime | Chrome’da bir anime bölümü oynadı. Uyumlu oynatma API’si henüz doğrulanmadı. |
 
 İnceleme notları [candidates.json](candidates.json) dosyasındadır. Bunlar kaynak talepleridir, çalışır veya kurulabilir sağlayıcılar değildir. Kataloğun herkese açık olması, yayınları alma veya dağıtma iznini kanıtlamaz. [repo.json](repo.json) yalnızca doğrulanmış ve yetkili entegrasyonları içerir.
 
