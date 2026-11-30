@@ -26,13 +26,13 @@ Open **Resources → Add Source** in AtrisStream and paste this URL once a compa
 
 ## Source integration status
 
-Last reviewed: November 30, 2026.
+Last reviewed: November 30, 2026, using rendered pages from connected Chrome tabs. Playback was not tested.
 
 | Requested source | Observed catalog | Status |
 | --- | --- | --- |
-| Racz | Not verified | Homepage unavailable during review |
+| Racz | Movies, TV series, anime | Browser catalog reachable; API link visible, authorization not verified |
 | Basement | Movies, TV series | Public catalog reachable; authorized API not verified |
-| CNO (Sky) | Movies, TV series, anime | Public catalog reachable; authorized API not verified |
+| CNO | Movies, TV series, anime | Public catalog reachable; authorized API not verified |
 
 The full review is recorded in [candidates.json](candidates.json). These entries are requests, not functional or installable providers. Public catalog availability does not establish permission to retrieve or redistribute streams. Only verified, authorized integrations belong in [repo.json](repo.json).
 

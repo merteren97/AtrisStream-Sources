@@ -7,9 +7,17 @@
       "name": "Racz",
       "baseUrl": "https://www.racz.to/tr",
       "status": "pending",
-      "homepageReview": "unavailable",
+      "homepageReview": "accessible",
       "apiReview": "unverified",
-      "notes": "The supplied URL and non-www variant could not be retrieved during review. Catalog, API and playback permission are unverified."
+      "notes": "Turkish homepage is accessible through the connected browser, with movie, TV and anime navigation. An API link is present in the navigation; API capabilities, authorization and playback are not verified.",
+      "reviewMethod": "Browser tab rendered-content inspection",
+      "playbackReview": "unverified",
+      "observedTypes": [
+        "MOVIE",
+        "TV",
+        "ANIME"
+      ],
+      "apiLinkObserved": true
     },
     {
       "id": "basement",
@@ -22,11 +30,13 @@
         "MOVIE",
         "TV"
       ],
-      "notes": "Public HTML homepage displays popular movies and series and advertises no subscription. No documented authorized playback API or distribution permission was established."
+      "notes": "Rendered Turkish homepage is accessible, displaying film and TV categories, search, and a watchlist. Authorized API and playback are not verified.",
+      "reviewMethod": "Browser tab rendered-content inspection",
+      "playbackReview": "unverified"
     },
     {
       "id": "cno",
-      "name": "CNO (Sky)",
+      "name": "CNO",
       "baseUrl": "https://beta.cno.to/",
       "status": "pending",
       "homepageReview": "accessible",
@@ -36,7 +46,9 @@
         "TV",
         "ANIME"
       ],
-      "notes": "Public HTML homepage displays movies, TV and anime and advertises free HD/4K playback. No documented authorized playback API or distribution permission was established."
+      "notes": "Rendered beta homepage is accessible, displaying movie, TV and anime categories and search. Authorized API and playback are not verified.",
+      "reviewMethod": "Browser tab rendered-content inspection",
+      "playbackReview": "unverified"
     }
   ]
 }

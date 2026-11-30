@@ -26,13 +26,13 @@ Uyumlu bir sağlayıcı yayınlandığında AtrisStream'de **Kaynaklar → Kayna
 
 ## Kaynak entegrasyonlarının durumu
 
-Son inceleme: 30 Kasım 2026.
+Son inceleme: 30 Kasım 2026, bağlı Chrome sekmelerindeki sayfa içerikleri üzerinden. Oynatma test edilmedi.
 
 | Talep edilen kaynak | Gözlemlenen katalog | Durum |
 | --- | --- | --- |
-| Racz | Doğrulanamadı | İnceleme sırasında ana sayfaya erişilemedi |
+| Racz | Film, dizi, anime | Tarayıcıda katalog erişilebilir; API bağlantısı var, yetki doğrulanmadı |
 | Basement | Film, dizi | Katalog erişilebilir; yetkili API doğrulanmadı |
-| CNO (Sky) | Film, dizi, anime | Katalog erişilebilir; yetkili API doğrulanmadı |
+| CNO | Film, dizi, anime | Katalog erişilebilir; yetkili API doğrulanmadı |
 
 İnceleme notları [candidates.json](candidates.json) dosyasındadır. Bunlar kaynak talepleridir, çalışır veya kurulabilir sağlayıcılar değildir. Kataloğun herkese açık olması, yayınları alma veya dağıtma iznini kanıtlamaz. [repo.json](repo.json) yalnızca doğrulanmış ve yetkili entegrasyonları içerir.
 
