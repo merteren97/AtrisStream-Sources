@@ -1,0 +1,33 @@
+{
+  "id": "your-json-source",
+  "name": "Your JSON Source",
+  "version": "1.0.0",
+  "baseUrl": "https://example.com",
+  "driverType": "JSON_MANIFEST",
+  "supportedTypes": [
+    "MOVIE",
+    "TV"
+  ],
+  "languages": [
+    "en"
+  ],
+  "headers": {},
+  "endpoints": {
+    "home": "/",
+    "browseMovie": "/movies?page={page}",
+    "browseTv": "/series?page={page}",
+    "search": "/search?q={query}&page={page}",
+    "details": "/title/{id}"
+  },
+  "selectors": {
+    "homeSection": "section.media-row",
+    "homeSectionTitle": "h2.row-title",
+    "cardItem": "article.media-card",
+    "cardTitle": "h3.title",
+    "cardPoster": "img.poster@src",
+    "cardUrl": "a.card-link@href",
+    "detailsTitle": "h1.media-title",
+    "detailsDescription": "p.synopsis",
+    "streamVideo": "video source@src"
+  }
+}

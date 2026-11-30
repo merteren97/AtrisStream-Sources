@@ -1,0 +1,26 @@
+{
+  "description": "Requested sources under evaluation. Not loaded by AtrisStream. No functioning provider or playback permission has been established.",
+  "candidates": [
+    {
+      "id": "racz",
+      "name": "Racz",
+      "baseUrl": "https://www.racz.to/tr",
+      "status": "pending",
+      "notes": "Page could not be retrieved; API, permissions and integration unverified."
+    },
+    {
+      "id": "basement",
+      "name": "Basement",
+      "baseUrl": "https://basement.rest/",
+      "status": "pending",
+      "notes": "Homepage retrieved; documented authorized playback API and permissions unverified."
+    },
+    {
+      "id": "cno",
+      "name": "CNO",
+      "baseUrl": "https://beta.cno.to/",
+      "status": "pending",
+      "notes": "Page could not be retrieved; API, permissions and integration unverified."
+    }
+  ]
+}
