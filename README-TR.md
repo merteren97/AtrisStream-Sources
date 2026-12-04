@@ -13,7 +13,7 @@ AtrisStream Sources, harici medya sağlayıcıları için bağımsız bir depodu
 
 - Bildirimsel kaynak yapılandırması için JSON manifestleri.
 - Özel ayrıştırma gerektiren yetkili medya API'leri için QuickJS eklentileri.
-- Toplu içe aktarma için merkezi kaynak listesi.
+- SHA-256 bütünlük doğrulamalı merkezi v2 kaynak indeksi (`schemaVersion: 2`).
 - Ortak eklenti şablonları, metadata kuralları ve otomatik doğrulama.
 
 ## Depo adresi
@@ -22,32 +22,53 @@ AtrisStream Sources, harici medya sağlayıcıları için bağımsız bir depodu
 https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/repo.json
 ```
 
-**Kaynaklar → Kaynak Ekle** alanına depo adresini yapıştırın. Depo üç önizleme kataloğu kurar. Bunlar Racz, Basement ve CNO’dur.
+**Kaynaklar → Kaynak Ekle** alanına depo adresini yapıştırın. Depo üç önizleme kataloğu kurar: Racz, Basement ve CNO.
 
-## Önizlemede oynatma
+## Oynatma modları (`preview` ve `native`)
 
-| Kaynak | Katalog | Oynatma |
-| --- | --- | --- |
-| Racz | Film, dizi ve anime | Racz izleme sayfası |
-| Basement | Film ve dizi | Basement izleme sayfası |
-| CNO | Film, dizi ve anime | CNO izleme sayfası |
+| Kaynak | Katalog | Durum | Oynatma Modu |
+| --- | --- | --- | --- |
+| Racz | Film, dizi ve anime | `preview` | `browser` (Racz izleme sayfası) |
+| Basement | Film ve dizi | `preview` | `browser` (Basement izleme sayfası) |
+| CNO | Film, dizi ve anime | `preview` | `browser` (CNO izleme sayfası) |
 
-Önizleme herkese açık katalog sayfalarını okur. Arama, eklentinin yüklediği kataloğu filtreler. Bölüm seçimi ve oynatma sağlayıcının izleme sayfasında yapılır. Kaynaklar doğrudan medya bağlantısı sağlamaz. Tarayıcı bağlantısı desteği bulunan AtrisStream sürümleri, izleme sayfasını içerik ayrıntılarından açabilir. [İnceleme kayıtları](candidates.json)
+- **`native`**: Eklenti, `getStreams()` üzerinden doğrudan oynatılabilir akış bağlantıları döndürür.
+- **`browser`**: Eklenti herkese açık katalog sayfalarını okur ve `getDetails()` içinde `browserPlaybackUrl` döndürerek desteklenen AtrisStream sürümlerinin sağlayıcı izleme sayfasını açmasını sağlar.
+- **`hybrid`**: Hem yerel akışları hem de tarayıcı izleme sayfası yedeğini destekler.
+
+İnceleme kayıtları için [candidates.json](candidates.json) dosyasına bakın.
+
+## Depo şeması (v2)
+
+Kaynak indeksi [schemas/repo.schema.json](schemas/repo.schema.json) şemasını izler:
+
+- **Üst düzey alanlar**: `schemaVersion` (`2`), `name`, `version`, `description`, `homepage`, `sources`.
+- **Kaynak başına zorunlu alanlar**: `id`, `name`, `version`, `driverType` (`JS_PLUGIN` veya `JSON_MANIFEST`), `manifestUrl`, `supportedTypes`, `languages`.
+- **Kaynak başına v2 metadata ve bütünlük alanları**:
+  - `description`: Kısa katalog açıklaması.
+  - `status`: `stable`, `beta`, `preview` veya `broken`.
+  - `playbackMode`: `native`, `browser` veya `hybrid`.
+  - `minAppVersion`: Uyumlu en düşük AtrisStream sürümü (ör. `0.1.3`).
+  - `sha256`: Yayınlanan eklenti dosyasının küçük harfli hex SHA-256 özeti.
+  - `iconUrl`: İsteğe bağlı HTTPS simge adresi.
 
 ## Depo yapısı
 
 ```text
 AtrisStream-Sources/
-├── repo.json                     # Kurulabilir kaynak listesi
+├── repo.json                     # Kurulabilir v2 kaynak listesi
 ├── candidates.json               # Kaynak talepleri ve inceleme durumu
 ├── plugins/                      # Yayınlanan sağlayıcılar
+├── scripts/
+│   ├── build-plugins.cjs         # Deterministik eklenti derleyici ve SHA-256 indeksleyici
+│   └── catalog-plugin.js         # Ortak katalog eklenti uygulaması
 ├── templates/
 │   ├── plugin.js                 # QuickJS şablonu
 │   └── manifest.json             # JSON manifest şablonu
 ├── schemas/
-│   └── repo.schema.json          # Depo formatı
+│   └── repo.schema.json          # İndeks JSON Şeması
 ├── tests/
-│   └── sources.test.cjs          # Çevrimdışı doğrulama
+│   └── sources.test.cjs          # Çevrimdışı sözleşme ve bütünlük testleri
 ├── .github/workflows/
 │   └── validate.yml              # CI
 ├── README.md
@@ -60,24 +81,31 @@ AtrisStream-Sources/
 [AtrisStream kaynak motoru sözleşmelerini](https://github.com/merteren97/AtrisStream/blob/main/CONTRIBUTING.md) kullanın.
 
 1. Kaynağın katalog ve oynatma arayüzüne erişim yetkisini doğrulayın. Belgelenmiş veya açıkça izin verilen API'leri kullanın.
-2. [JSON manifest](templates/manifest.json) veya [QuickJS eklenti](templates/plugin.js) şablonuyla başlayın. Benzersiz ID, semantik sürüm, medya türleri ve dilleri tanımlayın.
+2. [templates/manifest.json](templates/manifest.json) veya [templates/plugin.js](templates/plugin.js) şablonuyla başlayın. Benzersiz ID, semantik sürüm, medya türleri ve dilleri tanımlayın.
 3. Ana sayfa, kategori, arama, detay, bölüm ve oynatma işlevlerini uygun şekilde uygulayıp doğrulayın.
 4. Desktop ve Android TV üzerinde test edin. Sağlayıcıya özel regresyon testi ekleyin.
-5. Sağlayıcıyı `plugins/` altında yayınlayın, mutlak raw URL'sini `repo.json` listesine ekleyin ve sürümleri birlikte güncelleyin.
+5. Sağlayıcıyı `plugins/` altında yayınlayın; mutlak raw URL'sini, `sha256`, `status`, `playbackMode` ve `minAppVersion` alanlarını `repo.json` listesine ekleyin.
 
-QuickJS eklentileri JSON uyumlu bir `var manifest = {...};` tanımı ile senkron `getHome`, `browse`, `search`, `getDetails`, `getEpisodes` ve `getStreams` fonksiyonlarını içerir. Uygulama `httpGet` ve `httpPost` sağlar; tarayıcı DOM'u, Node.js modülleri ve tarayıcı fetch API'si yoktur. İki sürücü de beklenen JSON dönüş yapılarını kabul eder.
+QuickJS eklentileri JSON uyumlu bir `var manifest = {...};` tanımı ile senkron `getHome`, `browse`, `search`, `getDetails`, `getEpisodes` ve `getStreams` fonksiyonlarını içerir. Uygulama `httpGet` ve `httpPost` sağlar; tarayıcı DOM'u, Node.js modülleri ve tarayıcı `fetch` API'si yoktur.
 
 Gizli anahtarları, erişim kontrolünü aşan kodu veya yetkisiz yayın çıkarma işlemlerini eklemeyin.
 
-## Doğrulama
+## Derleme ve Doğrulama
 
 Node.js 20 veya üstü gereklidir; npm bağımlılığı yoktur.
 
 ```sh
+# plugins/*.js ve repo.json dosyalarını yeniden üretir (SHA-256 özetlerini günceller)
+node scripts/build-plugins.cjs
+
+# Depodaki plugins/*.js ve repo.json dosyalarının üretilen çıktıyla eşleştiğini doğrular
+node scripts/build-plugins.cjs --check
+
+# Şema, SHA-256 bütünlük, sandboxed VM sözleşme ve şablon testlerini çalıştırır
 node --test tests/sources.test.cjs
 ```
 
-CI, push ve pull request işlemlerinde çevrimdışı kontrolleri çalıştırır. Depo metadata'sı, aday ve yayınlanmış kaynakların ayrımı, şablon sözdizimi ve kaynak sözleşmeleri doğrulanır. Gerçek QuickJS çalışması, ağ davranışı ve oynatma ayrıca uygulamalarda test edilmelidir.
+CI, `main` dalına yapılan push ve pull request işlemlerinde hem `node scripts/build-plugins.cjs --check` hem de `node --test tests/sources.test.cjs` komutlarını çalıştırır.
 
 ## Güncellemeler
 

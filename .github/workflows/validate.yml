@@ -1,6 +1,8 @@
 name: Validate sources
 on:
   push:
+    branches:
+      - main
   pull_request:
   workflow_dispatch:
 permissions:
@@ -13,4 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/sources.test.cjs
+      - name: Check generated plugins and repo.json for build drift
+        run: node scripts/build-plugins.cjs --check
+      - name: Run source contract and integrity tests
+        run: node --test tests/sources.test.cjs

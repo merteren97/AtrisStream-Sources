@@ -40,6 +40,15 @@ function asUrl(value) {
   return null;
 }
 
+function fetchHtml(url) {
+  if (!url) throw new Error('Invalid request URL for provider: ' + manifest.id);
+  var html = httpGet(url, '{}');
+  if (typeof html !== 'string' || !html.trim()) {
+    throw new Error('Empty or invalid HTTP response from ' + url);
+  }
+  return html;
+}
+
 function decodeText(value) {
   var entities = {amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' '};
   return value.replace(/<[^>]*>/g, '').replace(/&(#x[\da-f]+|#\d+|\w+);/gi, function (original, key) {
@@ -59,8 +68,17 @@ function ratingOf(value) {
 }
 
 function nextData(html) {
+  if (typeof html !== 'string' || !html.trim()) {
+    throw new Error('Cannot parse __NEXT_DATA__ from empty HTML');
+  }
   var match = /<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i.exec(html);
-  return match ? JSON.parse(match[1]).props.pageProps : {};
+  if (!match || !match[1] || !match[1].trim()) return {};
+  try {
+    var parsed = JSON.parse(match[1]);
+    return (parsed && parsed.props && parsed.props.pageProps) || {};
+  } catch (err) {
+    throw new Error('Invalid __NEXT_DATA__ JSON: ' + (err && err.message ? err.message : String(err)));
+  }
 }
 
 function schemaDetails(html) {
@@ -116,7 +134,8 @@ function catalog(type) {
   if (!route) return [];
   var cached = catalogCache[route];
   if (!cached || Date.now() - cached.time > 300000) {
-    cached = {html: httpGet(manifest.baseUrl + route, '{}'), time: Date.now()};
+    var html = fetchHtml(manifest.baseUrl + route);
+    cached = {html: html, time: Date.now()};
     catalogCache[route] = cached;
   }
   return catalogRows(cached.html, type);
@@ -161,7 +180,7 @@ function playbackUrl(id, type, html) {
 
 function getDetails(id, type) {
   if (categoryOf(id) !== type) throw new Error('Invalid catalog item');
-  var html = httpGet(asUrl(id), '{}');
+  var html = fetchHtml(asUrl(id));
   var schema = schemaDetails(html);
   var details = manifest.id === 'racz' ? nextData(html).details || {} : {};
   var images = schemaImages(schema);
