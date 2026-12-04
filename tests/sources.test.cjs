@@ -62,53 +62,65 @@ function validatePlugin(content, driver) {
   return metadata;
 }
 
-function mockHtmlFor(sourceId) {
-  if (sourceId === 'racz') {
-    return '<html><script id="__NEXT_DATA__" type="application/json">' + JSON.stringify({
-      props: {
-        pageProps: {
-          initialGrid: [
-            {slug: '/movie/123', title: 'Test Movie', release_date: '2024-01-01', poster: '/p.jpg', rating: 8.1}
-          ],
-          details: {
-            title: 'Test Movie',
-            desc: 'Test synopsis',
-            poster: '/p.jpg',
-            background: '/bg.jpg',
-            year: 2024,
-            score: 8.1,
-            categories: ['Drama'],
-            duration: 115
-          }
-        }
-      }
-    }) + '</script></html>';
+// Reference encoder for MovyCipher (mvm1) used in offline unit/E2E tests.
+function encryptMvm1ForTest(plaintext, seed, mediaId) {
+  const K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,
+    0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+    0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174
+  ];
+  const mix = e => {
+    e >>>= 0;
+    e ^= e >>> 16;
+    e = Math.imul(e, 0x85ebca6b) >>> 0;
+    e ^= e >>> 13;
+    e = Math.imul(e, 0xc2b2ae35) >>> 0;
+    return (e ^ (e >>> 16)) >>> 0;
+  };
+  const rotl = (e, a) => {
+    e >>>= 0;
+    a &= 31;
+    return a === 0 ? e : ((e << a) | (e >>> (32 - a))) >>> 0;
+  };
+  let fnv = 0x811c9dc5;
+  for (let i = 0; i < seed.length; i++) {
+    fnv = Math.imul(fnv ^ seed.charCodeAt(i), 0x01000193) >>> 0;
   }
-  if (sourceId === 'basement') {
-    return '<html><a href="/media/tmdb-movie-123-test">Test Movie (2024)</a>' +
-      '<script type="application/ld+json">' + JSON.stringify({
-        '@type': 'Movie',
-        name: 'Test Movie',
-        description: 'Test synopsis',
-        image: 'https://basement.rest/p.jpg',
-        datePublished: '2024-01-01'
-      }) + '</script></html>';
+  const S = new Array(61);
+  let n = mix(mix(fnv) ^ mix((Number(mediaId) >>> 0) ^ 0x9e3779b9)) >>> 0;
+  for (let i = 0; i < 8; i++) {
+    if ((i * (i + 1) & 1) === 0) {
+      const idx = n % 61;
+      n = rotl((n + 0x9e3779b9) >>> 0, 7 + (i & 7));
+      S[idx] = (n ^ mix(n)) >>> 0;
+      n = mix((n + idx) >>> 0);
+    } else {
+      S[i] = K[i & 15];
+    }
   }
-  return '<html><a href="/movie/123-test">Test Movie (2024)</a>' +
-    '<a href="/watch/123-test">Watch</a>' +
-    '<script type="application/ld+json">' + JSON.stringify({
-      '@type': 'Movie',
-      name: 'Test Movie',
-      description: 'Test synopsis',
-      image: 'https://beta.cno.to/p.jpg',
-      datePublished: '2024-01-01'
-    }) + '</script></html>';
-}
-
-function sampleItemIdFor(sourceId) {
-  if (sourceId === 'racz') return '/tr/movie/123';
-  if (sourceId === 'basement') return '/media/tmdb-movie-123-test';
-  return '/movie/123-test';
+  let acc = mix(0xa5a5a5a5 ^ n) >>> 0;
+  const plainBuf = Buffer.concat([Buffer.from([109, 118, 109, 49]), Buffer.from(plaintext, 'utf8')]);
+  const out = Buffer.alloc(plainBuf.length);
+  let step = 0;
+  for (let i = 0; i < plainBuf.length;) {
+    const idx = acc % 61;
+    const inS = 0 - Number(idx in S);
+    const val = S[idx] >>> 0;
+    const c = Math.imul(0x9e3779b9, (step++) + 1) >>> 0;
+    const x = (val ^ c) >>> 0;
+    let b = ((acc ^ x) >>> 0 | (acc & x & inS) >>> 0) >>> 0;
+    b = (rotl((b + acc) >>> 0, idx & 31) ^ rotl(acc, Math.imul(idx, 7) & 31)) >>> 0;
+    acc = mix((b + 0x9e3779b9) >>> 0);
+    S[idx] = acc >>> 0;
+    const w = acc >>> 0;
+    out[i] = plainBuf[i] ^ (w & 255);
+    if (i + 1 < plainBuf.length) out[i + 1] = plainBuf[i + 1] ^ ((w >>> 8) & 255);
+    if (i + 2 < plainBuf.length) out[i + 2] = plainBuf[i + 2] ^ ((w >>> 16) & 255);
+    if (i + 3 < plainBuf.length) out[i + 3] = plainBuf[i + 3] ^ ((w >>> 24) & 255);
+    i += 4;
+  }
+  return out.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 test('repo.json satisfies every rule in schemas/repo.schema.json and sha256 integrity', () => {
@@ -118,9 +130,8 @@ test('repo.json satisfies every rule in schemas/repo.schema.json and sha256 inte
   assert.equal(typeof index.name, 'string');
   assert.ok(index.name.trim().length >= 1);
   assert.match(index.version, semverPattern);
-  if (index.schemaVersion !== undefined) {
-    assert.ok(Number.isInteger(index.schemaVersion) && index.schemaVersion >= 1, 'schemaVersion must be integer >= 1');
-  }
+  assert.equal(index.version, '2.0.0');
+  assert.equal(index.schemaVersion, 2);
   if (index.description !== undefined) {
     assert.equal(typeof index.description, 'string');
   }
@@ -128,6 +139,7 @@ test('repo.json satisfies every rule in schemas/repo.schema.json and sha256 inte
     assertHttpsUri(index.homepage, 'repo.homepage');
   }
   assert.ok(Array.isArray(index.sources));
+  assert.equal(index.sources.length, 2);
 
   const ids = new Set();
   const files = new Set();
@@ -149,18 +161,14 @@ test('repo.json satisfies every rule in schemas/repo.schema.json and sha256 inte
     assert.ok(sourceSchemaProps.driverType.enum.includes(entry.driverType));
     assertHttpsUri(entry.manifestUrl, `${entry.id}.manifestUrl`);
     assert.ok(entry.manifestUrl.startsWith(prefix + 'plugins/'));
+    assert.equal(entry.status, 'stable');
+    assert.equal(entry.playbackMode, 'native');
 
     if (entry.description !== undefined) {
       assert.equal(typeof entry.description, 'string');
     }
     if (entry.iconUrl !== undefined) {
       assertHttpsUri(entry.iconUrl, `${entry.id}.iconUrl`);
-    }
-    if (entry.status !== undefined) {
-      assert.ok(sourceSchemaProps.status.enum.includes(entry.status), `Invalid status on ${entry.id}`);
-    }
-    if (entry.playbackMode !== undefined) {
-      assert.ok(sourceSchemaProps.playbackMode.enum.includes(entry.playbackMode), `Invalid playbackMode on ${entry.id}`);
     }
     if (entry.minAppVersion !== undefined) {
       assert.match(entry.minAppVersion, semverPattern);
@@ -185,71 +193,231 @@ test('repo.json satisfies every rule in schemas/repo.schema.json and sha256 inte
   }
 });
 
-test('sandboxed vm contract and empty-response error handling for every published JS plugin', () => {
-  for (const entry of index.sources.filter(s => s.driverType === 'JS_PLUGIN')) {
-    const relative = entry.manifestUrl.slice(prefix.length);
-    const script = read(relative);
+test('racz.js pure-JS mvm1 cipher round-trip works in QuickJS-like VM without atob or TextDecoder', () => {
+  const script = read('plugins/racz.js');
+  const context = vm.createContext({
+    httpGet() { return '{}'; },
+    httpPost() { return '{}'; }
+  });
+  vm.runInContext(script, context, {timeout: 1000});
 
-    let mode = 'ok';
-    let getCalls = 0;
-    const context = vm.createContext({
-      httpGet(url) {
-        getCalls += 1;
-        assert.equal(typeof url, 'string');
-        if (mode === 'empty') return '   ';
-        if (mode === 'bad-json') return '<script id="__NEXT_DATA__">{invalid</script>';
-        if (mode === 'throw') throw new Error('Simulated network failure');
-        return mockHtmlFor(entry.id);
-      },
-      httpPost() {
-        return '{}';
+  const payload = JSON.stringify({
+    sources: [{quality: '1080p', url: 'https://cdn.example.com/master.m3u8'}],
+    note: 'Türkçe ğüşıöç ĞÜŞİÖÇ'
+  });
+  const seed = '59880502.bbmcevrvli6qT7WuwYHMFF';
+  const mediaId = 278;
+  const encrypted = encryptMvm1ForTest(payload, seed, mediaId);
+  const decrypted = context.decryptMvm1(encrypted, seed, mediaId);
+  assert.equal(decrypted, payload);
+});
+
+test('racz.js mock E2E contract for Movie, TV, Anime and error handling', () => {
+  const script = read('plugins/racz.js');
+  let mode = 'ok';
+  let getCalls = 0;
+
+  const mockMovieEnc = encryptMvm1ForTest(JSON.stringify({
+    sources: [{quality: '1080p', url: 'https://cdn.example.com/movie/master.m3u8'}],
+    subtitles: [{url: 'https://cdn.example.com/sub.vtt', language: 'tr', display: 'Turkish', format: 'vtt'}]
+  }), 'test-seed-278', 278);
+
+  const mockTvEnc = encryptMvm1ForTest(JSON.stringify({
+    sources: [{quality: '720p', url: 'https://cdn.example.com/tv/master.m3u8'}],
+    subtitles: []
+  }), 'test-seed-243006', 243006);
+
+  const context = vm.createContext({
+    httpGet(url) {
+      getCalls += 1;
+      assert.equal(typeof url, 'string');
+      if (mode === 'empty') return '   ';
+      if (mode === 'throw') throw new Error('Simulated network failure');
+
+      if (url.includes('/discover/movie')) {
+        return JSON.stringify({page: 1, total_pages: 5, results: [{id: 278, title: 'Esaretin Bedeli', release_date: '1994-09-23', poster_path: '/p.jpg', vote_average: 8.7}]});
       }
-    });
+      if (url.includes('/discover/tv')) {
+        return JSON.stringify({page: 1, total_pages: 5, results: [{id: 243006, name: 'Test Dizi', first_air_date: '2024-01-01', poster_path: '/tv.jpg', vote_average: 8.2}]});
+      }
+      if (url.includes('anime.vidy.st/api/filter')) {
+        return JSON.stringify({success: true, results: {totalPages: 3, data: [{slug: 'solo-leveling-3eukp/ep-1', animeId: '7457', title: 'Solo Leveling', poster: 'https://cdn.example.com/a.jpg', rating: '8.87'}]}});
+      }
+      if (url.includes('/search/multi')) {
+        return JSON.stringify({page: 1, total_pages: 1, results: [{id: 278, media_type: 'movie', title: 'Esaretin Bedeli', release_date: '1994-09-23', poster_path: '/p.jpg', vote_average: 8.7}]});
+      }
+      if (url.includes('anime.vidy.st/api/search')) {
+        return JSON.stringify({success: true, results: {totalPages: 1, data: [{slug: 'solo-leveling-3eukp/ep-1', animeId: '7457', title: 'Solo Leveling', poster: 'https://cdn.example.com/a.jpg', rating: '8.87'}]}});
+      }
+      if (url.includes('/3/movie/278')) {
+        return JSON.stringify({id: 278, title: 'Esaretin Bedeli', original_title: 'The Shawshank Redemption', overview: 'Synopsis', poster_path: '/p.jpg', backdrop_path: '/b.jpg', release_date: '1994-09-23', vote_average: 8.7, genres: [{name: 'Drama'}], runtime: 142, external_ids: {imdb_id: 'tt0111161'}});
+      }
+      if (url.includes('/3/tv/243006/season/1')) {
+        return JSON.stringify({episodes: [{episode_number: 1, name: 'Pilot', overview: 'First', still_path: '/s.jpg', runtime: 45, air_date: '2024-01-01'}]});
+      }
+      if (url.includes('/3/tv/243006')) {
+        return JSON.stringify({id: 243006, name: 'Test Dizi', original_name: 'Test Show', overview: 'TV Synopsis', poster_path: '/tv.jpg', backdrop_path: '/tvb.jpg', first_air_date: '2024-01-01', vote_average: 8.2, genres: [{name: 'Sci-Fi'}], episode_run_time: [45], number_of_seasons: 1, seasons: [{season_number: 1, name: 'Season 1', episode_count: 8}], external_ids: {imdb_id: 'tt9999999'}});
+      }
+      if (url.includes('anime.vidy.st/api/info')) {
+        return JSON.stringify({success: true, results: {animeId: '7457', title: 'Solo Leveling', description: 'Anime desc', poster: 'https://cdn.example.com/a.jpg', totalEpisodes: 13, genres: ['Action'], rating: '8.87'}});
+      }
+      if (url.includes('anime.vidy.st/api/episodes')) {
+        return JSON.stringify({success: true, results: {animeId: '7457', episodes: [{id: '114623', episode_no: 1, title: 'Episode 1'}]}});
+      }
+      if (url.includes('/seed?mediaId=278')) {
+        return JSON.stringify({seed: 'test-seed-278'});
+      }
+      if (url.includes('/seed?mediaId=243006')) {
+        return JSON.stringify({seed: 'test-seed-243006'});
+      }
+      if (url.includes('/miami/sources') && url.includes('tmdbId=278')) {
+        return mockMovieEnc;
+      }
+      if (url.includes('/miami/sources') && url.includes('tmdbId=243006')) {
+        return mockTvEnc;
+      }
+      if (url.includes('/anikoto/sources-id')) {
+        return JSON.stringify({mediaSources: {sources: [{server: 'Vidstream', quality: '1080p - SUB', url: 'https://cdn.example.com/anime/master.m3u8'}], subtitles: [{url: 'https://cdn.example.com/anime.vtt', lang: 'en', label: 'English'}]}});
+      }
+      if (url.includes('subtitles.vidy.st/search')) {
+        return JSON.stringify([{url: 'https://subtitles.vidy.st/download?id=1', language: 'tr', display: 'Turkish', format: 'srt'}]);
+      }
+      throw new Error('Unexpected URL in mock: ' + url);
+    },
+    httpPost() { return '{}'; }
+  });
 
-    vm.runInContext(script, context, {timeout: 1000});
+  vm.runInContext(script, context, {timeout: 1000});
 
-    for (const method of methods) {
-      assert.equal(typeof context[method], 'function', `${entry.id} missing ${method}`);
-    }
-    for (const key of ['id', 'name', 'version', 'supportedTypes', 'languages']) {
-      assert.deepEqual(JSON.parse(JSON.stringify(context.manifest[key])), entry[key]);
-    }
+  mode = 'empty';
+  assert.throws(() => context.getHome(), /Empty|invalid/i);
+  const callsAfterEmpty = getCalls;
 
-    // Empty response must throw and must NOT be cached for 5 minutes.
-    mode = 'empty';
-    assert.throws(() => context.getHome(), /Empty|invalid/i);
-    const callsAfterEmpty = getCalls;
+  mode = 'ok';
+  const home = context.getHome();
+  assert.ok(getCalls > callsAfterEmpty);
+  assert.equal(home.length, 3);
+  assert.equal(home[2].items[0].id, 'anime:solo-leveling-3eukp|7457');
 
-    mode = 'ok';
-    const home = context.getHome();
-    assert.ok(getCalls > callsAfterEmpty, `${entry.id} cached empty HTML instead of retrying`);
-    assert.ok(Array.isArray(home) && home.length >= 1, `${entry.id} getHome should return sections`);
+  const browsed = context.browse('MOVIE', 1);
+  assert.equal(browsed.page, 1);
+  assert.equal(browsed.hasNextPage, true);
+  assert.equal(browsed.items[0].id, 'movie:278');
 
-    const browsed = context.browse('MOVIE', 1);
-    assert.equal(browsed.page, 1);
-    assert.ok(Array.isArray(browsed.items) && browsed.items.length === 1);
+  const searched = context.search('Solo', 1);
+  assert.equal(searched.items.length, 2);
 
-    const searched = context.search('Test', 1);
-    assert.ok(Array.isArray(searched.items) && searched.items.length >= 1);
+  // Movie E2E
+  const movieDetails = context.getDetails('movie:278', 'MOVIE');
+  assert.equal(movieDetails.title, 'Esaretin Bedeli');
+  assert.equal(movieDetails.browserPlaybackUrl, undefined);
+  const movieStreams = context.getStreams('movie:278', 'MOVIE', null, null);
+  assert.ok(movieStreams.streams.length >= 1);
+  assert.match(movieStreams.streams[0].url, /\.m3u8$/);
+  assert.equal(movieStreams.streams[0].headers.Referer, 'https://www.racz.to/');
+  assert.ok(movieStreams.subtitles.length >= 1);
 
-    const details = context.getDetails(sampleItemIdFor(entry.id), 'MOVIE');
-    assert.equal(details.title, 'Test Movie');
-    assert.match(details.browserPlaybackUrl, /^https:\/\//);
+  // TV E2E
+  const tvDetails = context.getDetails('tv:243006', 'TV');
+  assert.equal(tvDetails.seasons.length, 1);
+  assert.equal(tvDetails.browserPlaybackUrl, undefined);
+  const tvEpisodes = context.getEpisodes('tv:243006', 1);
+  assert.equal(tvEpisodes.length, 1);
+  const tvStreams = context.getStreams('tv:243006', 'TV', 1, 1);
+  assert.ok(tvStreams.streams.length >= 1);
+  assert.match(tvStreams.streams[0].url, /\.m3u8$/);
 
-    assert.deepEqual(Array.from(context.getEpisodes(sampleItemIdFor(entry.id), 1)), []);
-    assert.throws(() => context.getStreams(sampleItemIdFor(entry.id), 'MOVIE', null, null), /browser playback/i);
+  // Anime E2E
+  const animeDetails = context.getDetails('anime:solo-leveling-3eukp|7457', 'ANIME');
+  assert.equal(animeDetails.browserPlaybackUrl, undefined);
+  const animeEps = context.getEpisodes('anime:solo-leveling-3eukp|7457', 1);
+  assert.equal(animeEps.length, 1);
+  const animeStreams = context.getStreams('anime:solo-leveling-3eukp|7457', 'ANIME', 1, 1);
+  assert.ok(animeStreams.streams.length >= 1);
+  assert.match(animeStreams.streams[0].url, /\.m3u8$/);
 
-    mode = 'empty';
-    assert.throws(() => context.getDetails(sampleItemIdFor(entry.id), 'MOVIE'), /Empty|invalid/i);
+  mode = 'throw';
+  assert.throws(() => context.getDetails('movie:999', 'MOVIE'), /Simulated network failure/);
+});
 
-    mode = 'throw';
-    assert.throws(() => context.getDetails(sampleItemIdFor(entry.id), 'MOVIE'), /Simulated network failure/);
+test('cno.js mock E2E contract for Anime and error handling', () => {
+  const script = read('plugins/cno.js');
+  let mode = 'ok';
+  let getCalls = 0;
 
-    if (entry.id === 'racz') {
-      mode = 'bad-json';
-      assert.throws(() => context.getDetails(sampleItemIdFor(entry.id), 'MOVIE'), /Invalid __NEXT_DATA__ JSON/);
-    }
-  }
+  const context = vm.createContext({
+    httpGet(url) {
+      getCalls += 1;
+      assert.equal(typeof url, 'string');
+      if (mode === 'empty') return '   ';
+      if (mode === 'throw') throw new Error('Simulated network failure');
+
+      if (url.includes('/api/anime/browse')) {
+        return JSON.stringify({
+          page: 1,
+          hasNextPage: true,
+          items: [{id: 1642, anilistId: 21, title: 'One Piece', year: 1999, score: 8.72, poster: '/api/anime/cover?key=abc'}]
+        });
+      }
+      if (url.includes('/api/anime/series/1642')) {
+        return JSON.stringify({
+          id: 1642,
+          anilistId: 21,
+          title: 'One Piece',
+          synopsis: 'Pirate King',
+          poster: '/api/anime/cover?key=abc',
+          banner: '/api/anime/cover?key=def',
+          year: 1999,
+          score: 8.72,
+          duration: 24,
+          genres: ['Action'],
+          episodeCount: 1,
+          episodes: [{number: 1, title: "I'm Luffy!", thumbnail: '/api/anime/art/still/21/1', runtime: 25, description: 'Ep 1'}]
+        });
+      }
+      if (url.includes('/library.json')) {
+        return '[{"id":20,"lib":{"folder":"20-naruto"}},{"id":21,"title":"ONE PIECE","lib":{"folder":"21-one-piece"}}]';
+      }
+      throw new Error('Unexpected URL in mock: ' + url);
+    },
+    httpPost() { return '{}'; }
+  });
+
+  vm.runInContext(script, context, {timeout: 1000});
+
+  mode = 'empty';
+  assert.throws(() => context.getHome(), /Empty|invalid/i);
+  const callsAfterEmpty = getCalls;
+
+  mode = 'ok';
+  const home = context.getHome();
+  assert.ok(getCalls > callsAfterEmpty);
+  assert.equal(home.length, 1);
+  assert.equal(home[0].items[0].id, '1642|21');
+  assert.equal(home[0].items[0].posterUrl, 'https://beta.cno.to/api/anime/cover?key=abc');
+
+  const browsed = context.browse('ANIME', 1);
+  assert.equal(browsed.items.length, 1);
+  assert.equal(browsed.hasNextPage, true);
+
+  const searched = context.search('One Piece', 1);
+  assert.equal(searched.items.length, 1);
+
+  const details = context.getDetails('1642|21', 'ANIME');
+  assert.equal(details.title, 'One Piece');
+  assert.equal(details.browserPlaybackUrl, undefined);
+
+  const episodes = context.getEpisodes('1642|21', 1);
+  assert.equal(episodes.length, 1);
+  assert.equal(episodes[0].episodeNumber, 1);
+
+  const streams = context.getStreams('1642|21', 'ANIME', 1, 1);
+  assert.equal(streams.streams.length, 1);
+  assert.equal(streams.streams[0].url, 'https://beta.cno.to/hls/21-one-piece/E0001/master.m3u8');
+  assert.equal(streams.streams[0].headers.Referer, 'https://beta.cno.to/');
+
+  mode = 'throw';
+  assert.throws(() => context.getDetails('999|999', 'ANIME'), /Simulated network failure/);
 });
 
 test('build-plugins.cjs --check passes with zero drift', () => {
@@ -270,7 +438,7 @@ test('candidate registry and review metadata', () => {
     ids.add(candidate.id);
     assert.ok(candidate.name && candidate.notes);
     assertHttpsUri(candidate.baseUrl, `candidate.${candidate.id}.baseUrl`);
-    assert.ok(['pending', 'preview', 'verified', 'rejected'].includes(candidate.status));
+    assert.ok(['pending', 'preview', 'verified', 'rejected', 'offline'].includes(candidate.status));
     assert.ok(['unavailable', 'accessible', 'unverified'].includes(candidate.homepageReview));
     assert.ok(['unverified', 'verified'].includes(candidate.apiReview));
     if (candidate.status === 'verified') assert.equal(candidate.apiReview, 'verified');
