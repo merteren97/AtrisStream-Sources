@@ -22,15 +22,14 @@ AtrisStream Sources, harici medya sağlayıcıları için bağımsız bir depodu
 https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/repo.json
 ```
 
-**Kaynaklar → Kaynak Ekle** alanına depo adresini yapıştırın. Depo üç önizleme kataloğu kurar: Racz, Basement ve CNO.
+**Kaynaklar → Kaynak Ekle** alanına depo adresini yapıştırın. Depo iki yerel akış sağlayıcısı kurar: **Racz** ve **CNO Anime**.
 
-## Oynatma modları (`preview` ve `native`)
+## Oynatma modları (`native` ve `preview`)
 
 | Kaynak | Katalog | Durum | Oynatma Modu |
 | --- | --- | --- | --- |
-| Racz | Film, dizi ve anime | `preview` | `browser` (Racz izleme sayfası) |
-| Basement | Film ve dizi | `preview` | `browser` (Basement izleme sayfası) |
-| CNO | Film, dizi ve anime | `preview` | `browser` (CNO izleme sayfası) |
+| Racz | Film, dizi ve anime | `stable` | `native` (HLS/MP4 + harici altyazı) |
+| CNO Anime | Anime | `stable` | `native` (Gömülü çoklu ses ve altyazılı HLS) |
 
 - **`native`**: Eklenti, `getStreams()` üzerinden doğrudan oynatılabilir akış bağlantıları döndürür.
 - **`browser`**: Eklenti herkese açık katalog sayfalarını okur ve `getDetails()` içinde `browserPlaybackUrl` döndürerek desteklenen AtrisStream sürümlerinin sağlayıcı izleme sayfasını açmasını sağlar.

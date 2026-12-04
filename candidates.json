@@ -1,17 +1,17 @@
 {
   "description": "Integration review and playback status for sources in AtrisStream Sources.",
-  "lastReviewed": "2026-11-30",
+  "lastReviewed": "2026-12-04",
   "candidates": [
     {
       "id": "racz",
       "name": "Racz",
       "baseUrl": "https://www.racz.to/tr",
-      "status": "preview",
+      "status": "verified",
       "homepageReview": "accessible",
-      "apiReview": "unverified",
-      "notes": "A movie played in Chrome. The preview links to the provider watch page. Vidy documents browser embeds.",
-      "reviewMethod": "Chrome playback-page inspection and AtrisStream source contract review",
-      "playbackReview": "browser-playback-confirmed",
+      "apiReview": "verified",
+      "notes": "Native HLS/MP4 streaming via db.wecollege.net, anime.vidy.st, api.wecollege.net (mvm1 stream cipher + Anikoto), and subtitles.vidy.st.",
+      "reviewMethod": "Live API and HLS stream verification on Desktop and Android TV QuickJS contracts",
+      "playbackReview": "native-hls-confirmed",
       "observedTypes": [
         "MOVIE",
         "TV",
@@ -23,32 +23,30 @@
       "id": "basement",
       "name": "Basement",
       "baseUrl": "https://basement.rest/",
-      "status": "preview",
-      "homepageReview": "accessible",
+      "status": "offline",
+      "homepageReview": "unavailable",
       "apiReview": "unverified",
       "observedTypes": [
         "MOVIE",
         "TV"
       ],
-      "notes": "A TV episode played in Chrome. The published preview uses the public catalog and the provider watch page.",
-      "reviewMethod": "Chrome playback-page inspection and AtrisStream source contract review",
-      "playbackReview": "browser-playback-confirmed"
+      "notes": "Removed from active repo.json: origin offline (HTTP 523 Origin Unreachable).",
+      "reviewMethod": "Live endpoint availability check",
+      "playbackReview": "unavailable"
     },
     {
       "id": "cno",
       "name": "CNO",
       "baseUrl": "https://beta.cno.to/",
-      "status": "preview",
+      "status": "verified",
       "homepageReview": "accessible",
-      "apiReview": "unverified",
+      "apiReview": "verified",
       "observedTypes": [
-        "MOVIE",
-        "TV",
         "ANIME"
       ],
-      "notes": "An anime episode played in Chrome. Direct HLS returned HTTP 403 during verification. The preview links to the browser player.",
-      "reviewMethod": "Chrome playback-page inspection and AtrisStream source contract review",
-      "playbackReview": "browser-playback-confirmed"
+      "notes": "Native HLS anime streaming via beta.cno.to/api/anime/* and /hls/{folder}/E{ep}/master.m3u8 (embedded multi-audio/subtitles). Movies and TV remain gated behind an anti-bot challenge and are excluded.",
+      "reviewMethod": "Live API and HLS stream verification on Desktop and Android TV QuickJS contracts",
+      "playbackReview": "native-hls-confirmed"
     }
   ]
 }

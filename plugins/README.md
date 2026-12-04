@@ -1,10 +1,10 @@
 # Published providers
 
-The JavaScript files in this directory are generated from the shared catalog implementation and provider settings. After editing the implementation or settings, run:
+The JavaScript files in this directory are QuickJS native-streaming plugins for AtrisStream Desktop and Android TV. After editing a plugin or `scripts/build-plugins.cjs`, run:
 
 ```sh
 node scripts/build-plugins.cjs
 node --test tests/sources.test.cjs
 ```
 
-See the [preview playback notes](../README.md#preview-playback).
+See the [playback mode notes](../README.md#playback-modes-native-vs-preview).

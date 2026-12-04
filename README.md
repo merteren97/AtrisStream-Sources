@@ -22,15 +22,14 @@ AtrisStream Sources is a standalone repository for external media providers. It 
 https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/repo.json
 ```
 
-Open **Resources → Add Source** and paste the repository URL. The index installs three preview catalogs: Racz, Basement, and CNO.
+Open **Resources → Add Source** and paste the repository URL. The index installs two native-streaming providers: **Racz** and **CNO Anime**.
 
-## Playback modes (`preview` vs `native`)
+## Playback modes (`native` vs `preview`)
 
 | Source | Catalog | Status | Playback Mode |
 | --- | --- | --- | --- |
-| Racz | Movies, series, and anime | `preview` | `browser` (Racz watch page) |
-| Basement | Movies and series | `preview` | `browser` (Basement watch page) |
-| CNO | Movies, series, and anime | `preview` | `browser` (CNO watch page) |
+| Racz | Movies, series, and anime | `stable` | `native` (HLS/MP4 + external subtitles) |
+| CNO Anime | Anime | `stable` | `native` (HLS with embedded multi-audio & subtitles) |
 
 - **`native`**: The plugin returns direct playable stream URLs from `getStreams()`.
 - **`browser`**: The plugin reads public catalog pages and returns `browserPlaybackUrl` in `getDetails()` so supported AtrisStream builds can open the provider's watch page externally.
