@@ -139,7 +139,7 @@ test('repo.json satisfies every rule in schemas/repo.schema.json and sha256 inte
     assertHttpsUri(index.homepage, 'repo.homepage');
   }
   assert.ok(Array.isArray(index.sources));
-  assert.equal(index.sources.length, 2);
+  assert.equal(index.sources.length, 3);
 
   const ids = new Set();
   const files = new Set();
@@ -418,6 +418,171 @@ test('cno.js mock E2E contract for Anime and error handling', () => {
 
   mode = 'throw';
   assert.throws(() => context.getDetails('999|999', 'ANIME'), /Simulated network failure/);
+});
+
+test('tranimeizle.js mock E2E contract for Anime, Nuxt payload, wid cookie, and error handling', () => {
+  const script = read('plugins/tranimeizle.js');
+  let mode = 'ok';
+  let getCalls = 0;
+
+  const mockNuxt = JSON.stringify([
+    {data: 1, state: 12},
+    ['ShallowReactive', 2],
+    {'episode-watch': 3},
+    {videos: 4},
+    [5, 10],
+    {id: 6, fansubName: 7, providerName: 8, hls: 9},
+    'vid-hls-1',
+    'TRanimeizle',
+    'AitrVip',
+    true,
+    {id: 11, fansubName: 7, providerName: 12, hls: 13},
+    'vid-embed-2',
+    'Filesfm',
+    false
+  ]);
+
+  const context = vm.createContext({
+    httpGet(url) {
+      getCalls += 1;
+      assert.equal(typeof url, 'string');
+      if (mode === 'empty') return '   ';
+      if (mode === 'throw') throw new Error('Simulated network failure');
+
+      if (url.includes('/api/anime?limit=24&offset=0')) {
+        return JSON.stringify({
+          items: [
+            {
+              slug: 'naruto-shippuuden-izle-5',
+              title: {primary: 'Naruto Shippuuden'},
+              year: 2007,
+              posterUrl: 'https://cdn.tranimeizle.me/covers/naruto.webp',
+              averageScore: 7.54
+            }
+          ],
+          pagination: {limit: 24, offset: 0, hasMore: true}
+        });
+      }
+      if (url.includes('/api/anime/naruto-shippuuden-izle-5/episodes')) {
+        return JSON.stringify({
+          items: [
+            {
+              slug: 'naruto-shippuuden-1-bolum-izle-1',
+              number: 1,
+              title: 'Naruto Shippuuden 1. Bölüm İzle',
+              thumbnailUrl: '/img/episode/ep1.webp'
+            }
+          ],
+          pagination: {limit: 500, offset: 0, hasMore: false}
+        });
+      }
+      if (url.includes('/api/anime/naruto-shippuuden-izle-5')) {
+        return JSON.stringify({
+          slug: 'naruto-shippuuden-izle-5',
+          title: {primary: 'Naruto Shippuuden'},
+          synopsis: '<p>Ninja <strong>macera</strong> &amp; dostluk.</p>',
+          posterUrl: 'https://cdn.tranimeizle.me/covers/naruto.webp',
+          bannerUrl: 'https://cdn.tranimeizle.me/banners/naruto.webp',
+          year: 2007,
+          averageScore: 7.54,
+          genres: [{slug: 'aksiyon', name: 'Aksiyon'}],
+          duration: '23 min per ep'
+        });
+      }
+      if (url.endsWith('/naruto-shippuuden-1-bolum-izle-1')) {
+        return '<html><head><script id="__NUXT_DATA__" type="application/json">' + mockNuxt + '</script></head></html>';
+      }
+      throw new Error('Unexpected GET URL in mock: ' + url);
+    },
+    httpPost(url, body) {
+      assert.equal(typeof url, 'string');
+      if (mode === 'empty') return '   ';
+      if (mode === 'throw') throw new Error('Simulated network failure');
+      if (url.includes('/api/search/catalog')) {
+        const parsed = JSON.parse(body);
+        assert.equal(parsed.requests[0].indexName, 'anime');
+        return JSON.stringify({
+          results: [
+            {
+              hits: [
+                {
+                  slug: 'naruto-shippuuden-izle-5',
+                  title: {primary: 'Naruto Shippuuden'},
+                  year: 2007,
+                  posterUrl: 'https://cdn.tranimeizle.me/covers/naruto.webp',
+                  averageScore: 7.54
+                }
+              ],
+              nbPages: 3
+            }
+          ]
+        });
+      }
+      throw new Error('Unexpected POST URL in mock: ' + url);
+    },
+    httpGetResponse(url) {
+      assert.equal(url, 'https://www.tranimeizle.live/api/watch/vid-hls-1');
+      return {
+        status: 200,
+        body: '/w/mock-token-123\n',
+        headers: {
+          'set-cookie': 'wid=mock-wid-abc; Max-Age=15552000; Path=/; HttpOnly'
+        }
+      };
+    }
+  });
+
+  vm.runInContext(script, context, {timeout: 1000});
+
+  mode = 'empty';
+  assert.throws(() => context.getHome(), /Empty|invalid/i);
+  const callsAfterEmpty = getCalls;
+
+  mode = 'ok';
+  const home = context.getHome();
+  assert.equal(home.length, 2);
+  assert.equal(home[0].title, 'Popüler Animeler');
+  assert.equal(home[1].title, 'Son Eklenenler');
+  assert.equal(home[0].items[0].id, 'naruto-shippuuden-izle-5');
+
+  const popular = context.browse('ANIME', 1, JSON.stringify({presetId: 'popular'}));
+  assert.equal(popular.items.length, 1);
+  assert.equal(popular.hasNextPage, true);
+
+  const recent = context.browse('ANIME', 1, JSON.stringify({presetId: 'recent'}));
+  assert.equal(recent.items.length, 1);
+  assert.equal(recent.hasNextPage, true);
+
+  const emptyMovie = JSON.parse(JSON.stringify(context.browse('MOVIE', 1)));
+  assert.deepEqual(emptyMovie, {items: [], page: 1, hasNextPage: false});
+
+  const searched = context.search('naruto', 1);
+  assert.equal(searched.items.length, 1);
+  assert.equal(searched.hasNextPage, true);
+
+  const details = context.getDetails('naruto-shippuuden-izle-5', 'ANIME');
+  assert.equal(details.title, 'Naruto Shippuuden');
+  assert.equal(details.description, 'Ninja macera & dostluk.');
+  assert.deepEqual(JSON.parse(JSON.stringify(details.genres)), ['Aksiyon']);
+  assert.deepEqual(JSON.parse(JSON.stringify(details.seasons)), []);
+
+  const episodes = context.getEpisodes('naruto-shippuuden-izle-5', 1);
+  assert.equal(episodes.length, 1);
+  assert.equal(episodes[0].id, 'naruto-shippuuden-1-bolum-izle-1');
+  assert.equal(episodes[0].thumbnailUrl, 'https://www.tranimeizle.live/img/episode/ep1.webp');
+  assert.ok(getCalls > callsAfterEmpty);
+
+  const streams = context.getStreams('naruto-shippuuden-izle-5', 'ANIME', 1, 1);
+  assert.equal(streams.streams.length, 1);
+  assert.equal(streams.streams[0].url, 'https://www.tranimeizle.live/w/mock-token-123');
+  assert.equal(streams.streams[0].format, 'HLS');
+  assert.equal(streams.streams[0].serverName, 'TRanimeizle (AitrVip)');
+  assert.equal(streams.streams[0].audioLang, 'ja');
+  assert.equal(streams.streams[0].headers.Cookie, 'wid=mock-wid-abc');
+  assert.equal(streams.streams[0].headers.Referer, 'https://www.tranimeizle.live/naruto-shippuuden-1-bolum-izle-1');
+
+  mode = 'throw';
+  assert.throws(() => context.getDetails('unknown-slug', 'ANIME'), /Simulated network failure/);
 });
 
 test('build-plugins.cjs --check passes with zero drift', () => {

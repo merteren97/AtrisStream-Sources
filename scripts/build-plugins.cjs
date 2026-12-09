@@ -22,6 +22,13 @@ const providers = [
     status: 'stable',
     playbackMode: 'native',
     minAppVersion: '0.1.3'
+  },
+  {
+    id: 'tranimeizle',
+    description: 'Turkish-subtitled anime catalog with native HLS playback via TRAnimeİzle.',
+    status: 'stable',
+    playbackMode: 'native',
+    minAppVersion: '0.2.5'
   }
 ];
 

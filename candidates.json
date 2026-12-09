@@ -1,6 +1,6 @@
 {
   "description": "Integration review and playback status for sources in AtrisStream Sources.",
-  "lastReviewed": "2026-12-04",
+  "lastReviewed": "2026-12-09",
   "candidates": [
     {
       "id": "racz",
@@ -47,6 +47,21 @@
       "notes": "Native HLS anime streaming via beta.cno.to/api/anime/* and /hls/{folder}/E{ep}/master.m3u8 (embedded multi-audio/subtitles). Movies and TV remain gated behind an anti-bot challenge and are excluded.",
       "reviewMethod": "Live API and HLS stream verification on Desktop and Android TV QuickJS contracts",
       "playbackReview": "native-hls-confirmed"
+    },
+    {
+      "id": "tranimeizle",
+      "name": "TRAnimeİzle",
+      "baseUrl": "https://www.tranimeizle.live/",
+      "status": "verified",
+      "homepageReview": "accessible",
+      "apiReview": "verified",
+      "observedTypes": [
+        "ANIME"
+      ],
+      "notes": "Native HLS Turkish-subtitled anime streaming via tranimeizle.live/api/anime/*, /api/search/catalog, __NUXT_DATA__ episode-watch videos, and /api/watch/{id} (wid cookie-bound /w/ HLS playlists).",
+      "reviewMethod": "Live API and HLS stream verification on Desktop and Android TV QuickJS contracts",
+      "playbackReview": "native-hls-confirmed",
+      "apiLinkObserved": true
     }
   ]
 }
