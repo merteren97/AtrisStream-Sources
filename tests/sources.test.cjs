@@ -424,6 +424,7 @@ test('tranimeizle.js mock E2E contract for Anime, Nuxt payload, wid cookie, and 
   const script = read('plugins/tranimeizle.js');
   let mode = 'ok';
   let getCalls = 0;
+  const animeListUrls = [];
 
   const mockNuxt = JSON.stringify([
     {data: 1, state: 12},
@@ -450,6 +451,7 @@ test('tranimeizle.js mock E2E contract for Anime, Nuxt payload, wid cookie, and 
       if (mode === 'throw') throw new Error('Simulated network failure');
 
       if (url.includes('/api/anime?limit=24&offset=0')) {
+        animeListUrls.push(url);
         return JSON.stringify({
           items: [
             {
@@ -552,6 +554,27 @@ test('tranimeizle.js mock E2E contract for Anime, Nuxt payload, wid cookie, and 
   const recent = context.browse('ANIME', 1, JSON.stringify({presetId: 'recent'}));
   assert.equal(recent.items.length, 1);
   assert.equal(recent.hasNextPage, true);
+  assert.ok(animeListUrls.at(-1).includes('sort=newest'));
+
+  const byScore = context.browse('ANIME', 1, JSON.stringify({presetId: 'score'}));
+  assert.equal(byScore.items.length, 1);
+  assert.equal(byScore.hasNextPage, true);
+  assert.ok(animeListUrls.at(-1).includes('sort=score'));
+
+  const byYear = context.browse('ANIME', 1, JSON.stringify({presetId: 'year'}));
+  assert.equal(byYear.items.length, 1);
+  assert.equal(byYear.hasNextPage, true);
+  assert.ok(animeListUrls.at(-1).includes('sort=year'));
+
+  const genreWithScore = context.browse('ANIME', 1, JSON.stringify({presetId: 'score', genre: 'Aksiyon'}));
+  assert.equal(genreWithScore.items.length, 1);
+  assert.ok(animeListUrls.at(-1).includes('sort=score'));
+  assert.ok(animeListUrls.at(-1).includes('genre=aksiyon'));
+
+  const genreDefaultSort = context.browse('ANIME', 1, JSON.stringify({genre: 'Aksiyon'}));
+  assert.equal(genreDefaultSort.items.length, 1);
+  assert.ok(animeListUrls.at(-1).includes('sort=newest'));
+  assert.ok(animeListUrls.at(-1).includes('genre=aksiyon'));
 
   const emptyMovie = JSON.parse(JSON.stringify(context.browse('MOVIE', 1)));
   assert.deepEqual(emptyMovie, {items: [], page: 1, hasNextPage: false});

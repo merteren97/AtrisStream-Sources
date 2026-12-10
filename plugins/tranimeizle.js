@@ -25,6 +25,22 @@ var manifest = {
         "ANIME"
       ],
       "isDefault": false
+    },
+    {
+      "id": "score",
+      "label": "En Yüksek Puanlı",
+      "mediaTypes": [
+        "ANIME"
+      ],
+      "isDefault": false
+    },
+    {
+      "id": "year",
+      "label": "Yıla Göre",
+      "mediaTypes": [
+        "ANIME"
+      ],
+      "isDefault": false
     }
   ]
 };
@@ -180,9 +196,9 @@ function queryCatalog(query, page) {
   };
 }
 
-function queryRecent(page, genreSlug) {
+function queryAnimeList(page, genreSlug, sort) {
   var offset = Math.max(0, (page - 1) * PAGE_SIZE);
-  var url = manifest.baseUrl + '/api/anime?limit=' + PAGE_SIZE + '&offset=' + offset;
+  var url = manifest.baseUrl + '/api/anime?limit=' + PAGE_SIZE + '&offset=' + offset + '&sort=' + encodeURIComponent(sort || 'newest');
   if (genreSlug) {
     url += '&genre=' + encodeURIComponent(genreSlug);
   }
@@ -198,7 +214,7 @@ function queryRecent(page, genreSlug) {
 
 function getHome() {
   var popular = queryCatalog('', 1);
-  var recent = queryRecent(1, '');
+  var recent = queryAnimeList(1, '', 'newest');
   var sections = [];
   if (popular.items.length > 0) {
     sections.push({ title: 'Popüler Animeler', items: popular.items });
@@ -228,8 +244,14 @@ function browse(type, page, filterJson) {
 
   var presetId = filter.presetId ? String(filter.presetId) : 'popular';
   var genreSlug = filter.genre ? slugifyGenre(filter.genre) : '';
-  var result = (presetId === 'recent' || genreSlug)
-    ? queryRecent(page, genreSlug)
+  var presetSortMap = {
+    recent: 'newest',
+    score: 'score',
+    year: 'year'
+  };
+  var activeSort = presetSortMap[presetId] || '';
+  var result = (activeSort || genreSlug)
+    ? queryAnimeList(page, genreSlug, activeSort || 'newest')
     : queryCatalog('', page);
 
   return {
