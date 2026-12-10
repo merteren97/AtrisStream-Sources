@@ -8,19 +8,35 @@ var manifest = {
   "languages": [
     "tr"
   ],
-  "version": "1.0.0",
+  "version": "1.1.0",
   "browsePresets": [
     {
-      "id": "popular",
-      "label": "Popüler",
+      "id": "recent",
+      "label": "Son Eklenenler",
       "mediaTypes": [
         "ANIME"
       ],
       "isDefault": true
     },
     {
-      "id": "recent",
-      "label": "Son Eklenenler",
+      "id": "today",
+      "label": "Bugün Yayınlananlar",
+      "mediaTypes": [
+        "ANIME"
+      ],
+      "isDefault": false
+    },
+    {
+      "id": "trending",
+      "label": "Trendler",
+      "mediaTypes": [
+        "ANIME"
+      ],
+      "isDefault": false
+    },
+    {
+      "id": "popular",
+      "label": "Popüler",
       "mediaTypes": [
         "ANIME"
       ],
@@ -196,6 +212,82 @@ function queryCatalog(query, page) {
   };
 }
 
+function dedupeCards(cards) {
+  var seen = {};
+  var out = [];
+  for (var i = 0; i < cards.length; i += 1) {
+    var card = cards[i];
+    if (!card || !card.id || seen[card.id]) continue;
+    seen[card.id] = true;
+    out.push(card);
+  }
+  return out;
+}
+
+function queryRecentEpisodes(page) {
+  var offset = Math.max(0, (page - 1) * PAGE_SIZE);
+  var url = manifest.baseUrl + '/api/anime/recent?limit=' + PAGE_SIZE + '&offset=' + offset;
+  var data = fetchJson(url);
+  var list = Array.isArray(data && data.items) ? data.items : [];
+  var items = dedupeCards(list.map(function (entry) {
+    return mapAnimeCard(entry && entry.anime ? entry.anime : entry);
+  }));
+  var pagination = (data && data.pagination) || {};
+  return {
+    items: items,
+    hasNextPage: Boolean(pagination.hasMore)
+  };
+}
+
+function queryTodaySchedule(page) {
+  if (page > 1) {
+    return { items: [], hasNextPage: false };
+  }
+  var data = fetchJson(manifest.baseUrl + '/api/anime/schedule');
+  var week = (data && data.week) || {};
+  var dayKeys = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  var trNow = new Date(Date.now() + 3 * 3600 * 1000);
+  var todayKey = dayKeys[trNow.getUTCDay()];
+  var list = Array.isArray(week[todayKey]) ? week[todayKey] : [];
+  var items = dedupeCards(list.map(function (entry) {
+    return mapAnimeCard(entry && entry.anime ? entry.anime : entry);
+  }));
+  return {
+    items: items,
+    hasNextPage: false
+  };
+}
+
+function queryTrending(page) {
+  var offset = Math.max(0, (page - 1) * PAGE_SIZE);
+  var url = manifest.baseUrl + '/api/anime/trending?limit=' + PAGE_SIZE + '&offset=' + offset;
+  var data = fetchJson(url);
+  var list = Array.isArray(data && data.items) ? data.items : [];
+  var items = dedupeCards(list.map(function (entry) {
+    return mapAnimeCard(entry && entry.anime ? entry.anime : entry);
+  }));
+  var pagination = (data && data.pagination) || {};
+  return {
+    items: items,
+    hasNextPage: Boolean(pagination.hasMore)
+  };
+}
+
+function queryPopular(page) {
+  var offset = Math.max(0, (page - 1) * PAGE_SIZE);
+  var url = manifest.baseUrl + '/api/anime/popular?limit=' + PAGE_SIZE + '&offset=' + offset;
+  var data = fetchJson(url);
+  var list = Array.isArray(data && data.items) ? data.items : [];
+  var items = dedupeCards(list.map(function (entry) {
+    return mapAnimeCard(entry && entry.anime ? entry.anime : entry);
+  }));
+  var pagination = (data && data.pagination) || {};
+  return {
+    items: items,
+    hasNextPage: Boolean(pagination.hasMore)
+  };
+}
+
 function queryAnimeList(page, genreSlug, sort) {
   var offset = Math.max(0, (page - 1) * PAGE_SIZE);
   var url = manifest.baseUrl + '/api/anime?limit=' + PAGE_SIZE + '&offset=' + offset + '&sort=' + encodeURIComponent(sort || 'newest');
@@ -213,14 +305,22 @@ function queryAnimeList(page, genreSlug, sort) {
 }
 
 function getHome() {
-  var popular = queryCatalog('', 1);
-  var recent = queryAnimeList(1, '', 'newest');
+  var today = queryTodaySchedule(1);
+  var recent = queryRecentEpisodes(1);
+  var trending = queryTrending(1);
+  var popular = queryPopular(1);
   var sections = [];
-  if (popular.items.length > 0) {
-    sections.push({ title: 'Popüler Animeler', items: popular.items });
+  if (today.items.length > 0) {
+    sections.push({ title: 'Bugün Yayınlananlar', items: today.items });
   }
   if (recent.items.length > 0) {
     sections.push({ title: 'Son Eklenenler', items: recent.items });
+  }
+  if (trending.items.length > 0) {
+    sections.push({ title: 'Trendler', items: trending.items });
+  }
+  if (popular.items.length > 0) {
+    sections.push({ title: 'Popüler Animeler', items: popular.items });
   }
   return sections;
 }
@@ -242,17 +342,23 @@ function browse(type, page, filterJson) {
     filter = filterJson;
   }
 
-  var presetId = filter.presetId ? String(filter.presetId) : 'popular';
+  var presetId = filter.presetId ? String(filter.presetId) : 'recent';
   var genreSlug = filter.genre ? slugifyGenre(filter.genre) : '';
-  var presetSortMap = {
-    recent: 'newest',
-    score: 'score',
-    year: 'year'
-  };
-  var activeSort = presetSortMap[presetId] || '';
-  var result = (activeSort || genreSlug)
-    ? queryAnimeList(page, genreSlug, activeSort || 'newest')
-    : queryCatalog('', page);
+  var result;
+  if (genreSlug) {
+    var genreSort = (presetId === 'score' || presetId === 'year') ? presetId : 'newest';
+    result = queryAnimeList(page, genreSlug, genreSort);
+  } else if (presetId === 'today') {
+    result = queryTodaySchedule(page);
+  } else if (presetId === 'trending') {
+    result = queryTrending(page);
+  } else if (presetId === 'popular') {
+    result = queryPopular(page);
+  } else if (presetId === 'score' || presetId === 'year') {
+    result = queryAnimeList(page, '', presetId);
+  } else {
+    result = queryRecentEpisodes(page);
+  }
 
   return {
     items: result.items,

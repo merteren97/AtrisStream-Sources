@@ -450,6 +450,78 @@ test('tranimeizle.js mock E2E contract for Anime, Nuxt payload, wid cookie, and 
       if (mode === 'empty') return '   ';
       if (mode === 'throw') throw new Error('Simulated network failure');
 
+      if (url.includes('/api/anime/schedule')) {
+        const dayEntry = {
+          anime: {
+            slug: 'tetsuryo-izle',
+            title: {primary: 'Tetsuryo!'},
+            year: 2026,
+            posterUrl: 'https://cdn.tranimeizle.me/covers/tetsuryo.webp',
+            averageScore: 7.0
+          },
+          episodeNumber: 10,
+          time: '19:40'
+        };
+        return JSON.stringify({
+          week: {
+            monday: [dayEntry],
+            tuesday: [dayEntry],
+            wednesday: [dayEntry],
+            thursday: [dayEntry],
+            friday: [dayEntry],
+            saturday: [dayEntry],
+            sunday: [dayEntry]
+          }
+        });
+      }
+      if (url.includes('/api/anime/recent?limit=24&offset=0')) {
+        return JSON.stringify({
+          items: [
+            {
+              anime: {
+                slug: 'flag-izle',
+                title: {primary: 'Flag'},
+                year: 2006,
+                posterUrl: 'https://cdn.tranimeizle.me/covers/flag.webp',
+                averageScore: null
+              },
+              latestEpisode: {number: 4}
+            }
+          ],
+          pagination: {limit: 24, offset: 0, hasMore: true}
+        });
+      }
+      if (url.includes('/api/anime/trending?limit=24&offset=0')) {
+        return JSON.stringify({
+          items: [
+            {
+              anime: {
+                slug: 'one-piece-izle',
+                title: {primary: 'One Piece'},
+                year: 1999,
+                posterUrl: 'https://cdn.tranimeizle.me/covers/one-piece.webp',
+                averageScore: 7.9
+              },
+              rank: 1
+            }
+          ],
+          pagination: {limit: 24, offset: 0, hasMore: true}
+        });
+      }
+      if (url.includes('/api/anime/popular?limit=24&offset=0')) {
+        return JSON.stringify({
+          items: [
+            {
+              slug: 'naruto-shippuuden-izle-5',
+              title: {primary: 'Naruto Shippuuden'},
+              year: 2007,
+              posterUrl: 'https://cdn.tranimeizle.me/covers/naruto.webp',
+              averageScore: 7.54
+            }
+          ],
+          pagination: {limit: 24, offset: 0, hasMore: true}
+        });
+      }
       if (url.includes('/api/anime?limit=24&offset=0')) {
         animeListUrls.push(url);
         return JSON.stringify({
@@ -542,19 +614,31 @@ test('tranimeizle.js mock E2E contract for Anime, Nuxt payload, wid cookie, and 
 
   mode = 'ok';
   const home = context.getHome();
-  assert.equal(home.length, 2);
-  assert.equal(home[0].title, 'Popüler Animeler');
+  assert.equal(home.length, 4);
+  assert.equal(home[0].title, 'Bugün Yayınlananlar');
+  assert.equal(home[0].items[0].id, 'tetsuryo-izle');
   assert.equal(home[1].title, 'Son Eklenenler');
-  assert.equal(home[0].items[0].id, 'naruto-shippuuden-izle-5');
+  assert.equal(home[1].items[0].id, 'flag-izle');
+  assert.equal(home[2].title, 'Trendler');
+  assert.equal(home[2].items[0].id, 'one-piece-izle');
+  assert.equal(home[3].title, 'Popüler Animeler');
+  assert.equal(home[3].items[0].id, 'naruto-shippuuden-izle-5');
 
-  const popular = context.browse('ANIME', 1, JSON.stringify({presetId: 'popular'}));
-  assert.equal(popular.items.length, 1);
-  assert.equal(popular.hasNextPage, true);
+  const today = context.browse('ANIME', 1, JSON.stringify({presetId: 'today'}));
+  assert.equal(today.items[0].id, 'tetsuryo-izle');
+  assert.equal(today.hasNextPage, false);
 
   const recent = context.browse('ANIME', 1, JSON.stringify({presetId: 'recent'}));
-  assert.equal(recent.items.length, 1);
+  assert.equal(recent.items[0].id, 'flag-izle');
   assert.equal(recent.hasNextPage, true);
-  assert.ok(animeListUrls.at(-1).includes('sort=newest'));
+
+  const trending = context.browse('ANIME', 1, JSON.stringify({presetId: 'trending'}));
+  assert.equal(trending.items[0].id, 'one-piece-izle');
+  assert.equal(trending.hasNextPage, true);
+
+  const popular = context.browse('ANIME', 1, JSON.stringify({presetId: 'popular'}));
+  assert.equal(popular.items[0].id, 'naruto-shippuuden-izle-5');
+  assert.equal(popular.hasNextPage, true);
 
   const byScore = context.browse('ANIME', 1, JSON.stringify({presetId: 'score'}));
   assert.equal(byScore.items.length, 1);
