@@ -53,14 +53,14 @@
       "languages": [
         "tr"
       ],
-      "version": "1.1.0",
+      "version": "1.1.1",
       "description": "Turkish-subtitled anime catalog with native HLS playback via TRAnimeİzle.",
       "driverType": "JS_PLUGIN",
       "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/tranimeizle.js",
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
-      "sha256": "86613d58c25c043141b33a555c093747527d1261f8321a54a59a8e2fa633582f"
+      "sha256": "86ef13baa568cfe93a7f890a2b32ab9ddd3b7e3ea5cf8f5336c8c0d7eb0beb6c"
     }
   ]
 }

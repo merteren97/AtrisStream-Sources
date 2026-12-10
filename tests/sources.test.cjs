@@ -671,7 +671,9 @@ test('tranimeizle.js mock E2E contract for Anime, Nuxt payload, wid cookie, and 
   assert.equal(details.title, 'Naruto Shippuuden');
   assert.equal(details.description, 'Ninja macera & dostluk.');
   assert.deepEqual(JSON.parse(JSON.stringify(details.genres)), ['Aksiyon']);
-  assert.deepEqual(JSON.parse(JSON.stringify(details.seasons)), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(details.seasons)), [
+    {seasonNumber: 1, name: '1. Sezon', episodes: []}
+  ]);
 
   const episodes = context.getEpisodes('naruto-shippuuden-izle-5', 1);
   assert.equal(episodes.length, 1);

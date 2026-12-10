@@ -8,7 +8,7 @@ var manifest = {
   "languages": [
     "tr"
   ],
-  "version": "1.1.0",
+  "version": "1.1.1",
   "browsePresets": [
     {
       "id": "recent",
@@ -409,7 +409,13 @@ function getDetails(id, type) {
     rating: ratingOf(d.averageScore),
     genres: genres,
     runtimeMinutes: runtimeMinutes,
-    seasons: []
+    seasons: [
+      {
+        seasonNumber: 1,
+        name: '1. Sezon',
+        episodes: []
+      }
+    ]
   };
 }
 
