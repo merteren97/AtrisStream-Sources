@@ -61,6 +61,25 @@
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
       "sha256": "86ef13baa568cfe93a7f890a2b32ab9ddd3b7e3ea5cf8f5336c8c0d7eb0beb6c"
+    },
+    {
+      "id": "hdfull720pizle",
+      "name": "720pizle",
+      "supportedTypes": [
+        "MOVIE",
+        "TV"
+      ],
+      "languages": [
+        "tr"
+      ],
+      "version": "1.0.0",
+      "description": "Turkish-dubbed and subtitled movies and TV series with native HLS playback via 720pizle.",
+      "driverType": "JS_PLUGIN",
+      "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/hdfull720pizle.js",
+      "status": "stable",
+      "playbackMode": "native",
+      "minAppVersion": "0.2.5",
+      "sha256": "6e18a66a728f351a609630c80cf33b76b1c6fa865950f00c594307d051498d11"
     }
   ]
 }

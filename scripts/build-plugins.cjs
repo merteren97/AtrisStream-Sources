@@ -29,6 +29,13 @@ const providers = [
     status: 'stable',
     playbackMode: 'native',
     minAppVersion: '0.2.5'
+  },
+  {
+    id: 'hdfull720pizle',
+    description: 'Turkish-dubbed and subtitled movies and TV series with native HLS playback via 720pizle.',
+    status: 'stable',
+    playbackMode: 'native',
+    minAppVersion: '0.2.5'
   }
 ];
 

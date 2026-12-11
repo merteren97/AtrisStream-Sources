@@ -22,7 +22,7 @@ AtrisStream Sources, harici medya sağlayıcıları için bağımsız bir depodu
 https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/repo.json
 ```
 
-**Kaynaklar → Kaynak Ekle** alanına depo adresini yapıştırın. Depo iki yerel akış sağlayıcısı kurar: **Racz** ve **CNO Anime**.
+**Kaynaklar → Kaynak Ekle** alanına depo adresini yapıştırın. Depo aşağıda listelenen aktif yerel akış sağlayıcılarını kurar.
 
 ## Oynatma modları (`native` ve `preview`)
 
@@ -30,6 +30,8 @@ https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/repo.json
 | --- | --- | --- | --- |
 | Racz | Film, dizi ve anime | `stable` | `native` (HLS/MP4 + harici altyazı) |
 | CNO Anime | Anime | `stable` | `native` (Gömülü çoklu ses ve altyazılı HLS) |
+| TRAnimeİzle | Türkçe altyazılı anime | `stable` | `native` (Çerez korumalı HLS oynatma listeleri) |
+| 720pizle | Türkçe dublaj/altyazılı film ve diziler | `stable` | `native` (HLS + harici SRT altyazı) |
 
 - **`native`**: Eklenti, `getStreams()` üzerinden doğrudan oynatılabilir akış bağlantıları döndürür.
 - **`browser`**: Eklenti herkese açık katalog sayfalarını okur ve `getDetails()` içinde `browserPlaybackUrl` döndürerek desteklenen AtrisStream sürümlerinin sağlayıcı izleme sayfasını açmasını sağlar.

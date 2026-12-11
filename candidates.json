@@ -1,6 +1,6 @@
 {
   "description": "Integration review and playback status for sources in AtrisStream Sources.",
-  "lastReviewed": "2026-12-09",
+  "lastReviewed": "2026-12-11",
   "candidates": [
     {
       "id": "racz",
@@ -62,6 +62,22 @@
       "reviewMethod": "Live API and HLS stream verification on Desktop and Android TV QuickJS contracts",
       "playbackReview": "native-hls-confirmed",
       "apiLinkObserved": true
+    },
+    {
+      "id": "hdfull720pizle",
+      "name": "720pizle",
+      "baseUrl": "https://hdfull720pizle.com/",
+      "status": "verified",
+      "homepageReview": "accessible",
+      "apiReview": "verified",
+      "observedTypes": [
+        "MOVIE",
+        "TV"
+      ],
+      "notes": "Native HLS movie and TV series streaming via hdfull720pizle.com HTML catalog and hotstream.club AES-256-CBC (be-player-config) encrypted streams with external SRT subtitles.",
+      "reviewMethod": "Live HTML catalog, AES-256-CBC decryption, and HLS stream verification on Desktop and Android TV QuickJS contracts",
+      "playbackReview": "native-hls-confirmed",
+      "apiLinkObserved": false
     }
   ]
 }

@@ -139,7 +139,7 @@ test('repo.json satisfies every rule in schemas/repo.schema.json and sha256 inte
     assertHttpsUri(index.homepage, 'repo.homepage');
   }
   assert.ok(Array.isArray(index.sources));
-  assert.equal(index.sources.length, 3);
+  assert.equal(index.sources.length, 4);
 
   const ids = new Set();
   const files = new Set();
@@ -692,6 +692,241 @@ test('tranimeizle.js mock E2E contract for Anime, Nuxt payload, wid cookie, and 
 
   mode = 'throw';
   assert.throws(() => context.getDetails('unknown-slug', 'ANIME'), /Simulated network failure/);
+});
+
+function encryptHotstreamForTest(payload, videoId, saltHex, ivHex) {
+  const salt = Buffer.from(saltHex, 'hex');
+  const password = Buffer.from(videoId, 'utf8');
+  let derived = Buffer.alloc(0);
+  let prev = Buffer.alloc(0);
+  while (derived.length < 48) {
+    const hash = crypto.createHash('md5');
+    if (prev.length > 0) hash.update(prev);
+    hash.update(password);
+    hash.update(salt);
+    prev = hash.digest();
+    derived = Buffer.concat([derived, prev]);
+  }
+  const key = derived.subarray(0, 32);
+  const iv = ivHex ? Buffer.from(ivHex, 'hex') : derived.subarray(32, 48);
+  const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
+  let enc = cipher.update(JSON.stringify(payload), 'utf8');
+  enc = Buffer.concat([enc, cipher.final()]);
+  return JSON.stringify({ct: enc.toString('base64'), iv: iv.toString('hex'), s: saltHex});
+}
+
+test('hdfull720pizle.js QuickJS VM contract, AES-256-CBC decryption, browse/search/details/episodes/streams', () => {
+  const script = read('plugins/hdfull720pizle.js');
+  let mode = 'ok';
+  const fetchedUrls = [];
+
+  const dubSettings = encryptHotstreamForTest(
+    {
+      video_location: 'https://hotstream.club/list/dub-token',
+      strSubtitles: null
+    },
+    'vid-dub-1',
+    '9425d5aa892f7ab7',
+    '41aed8eb166776ca7904f8e0f914435e'
+  );
+  const subSettings = encryptHotstreamForTest(
+    {
+      video_location: 'https://hotstream.club/list/sub-token',
+      strSubtitles: [
+        {file: '/upload/subtitles/2026/08/sample.srt', label: 'Türkçe', kind: 'captions', language: 'tr', default: true},
+        {file: null, kind: null}
+      ]
+    },
+    'vid-sub-2',
+    '0102030405060708',
+    '101112131415161718191a1b1c1d1e1f'
+  );
+  const ep2Settings = encryptHotstreamForTest(
+    {
+      video_location: 'https://hotstream.club/list/ep2-token',
+      strSubtitles: []
+    },
+    'vid-ep-2',
+    'aabbccddeeff0011',
+    '00112233445566778899aabbccddeeff'
+  );
+
+  const encodeAttr = str => str.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  const cardHtml = (slug, title, year, poster) => `
+    <div class="listmovie"><div class="movie-box">
+      <div class="film-yil">${year}</div>
+      <div class="poster"><div class="img"><a href="https://hdfull720pizle.com/filmlers/${slug}/">
+        <img data-src="${poster}" alt="${title}" />
+      </a></div></div>
+      <div class="bolum-alt"><div class="film-ismi"><a href="https://hdfull720pizle.com/filmlers/${slug}/">${title}</a></div></div>
+    </div></div>`;
+
+  const context = vm.createContext({
+    httpGet(url) {
+      fetchedUrls.push(url);
+      if (mode === 'empty') return '';
+      if (mode === 'throw') throw new Error('Simulated network failure');
+
+      if (url === 'https://hdfull720pizle.com/') {
+        return `
+          ${cardHtml('featured-izle', 'Featured Film (2026)', 2026, '/wp-content/uploads/feat.jpg')}
+          <div id="listehizala">
+            ${cardHtml('odyssey-izle-s', 'Odyssey &#8211; 2026', 2026, 'https://hdfull720pizle.com/wp-content/uploads/odyssey.jpg')}
+            ${cardHtml('gassal-4-sezon-izle', 'Gassal 4.Sezon', 2026, 'https://hdfull720pizle.com/wp-content/uploads/gassal.webp')}
+          </div>
+          <div class="sayfalama"><strong class="on">1</strong><a href="https://hdfull720pizle.com/page/2/">2</a></div>
+          <div id="contentx">${cardHtml('sidebar-extra', 'Sidebar Card', 2020, '/s.jpg')}</div>`;
+      }
+      if (url === 'https://hdfull720pizle.com/kategori/dizi/') {
+        return `<div id="listehizala">${cardHtml('gassal-4-sezon-izle', 'Gassal 4.Sezon', 2026, 'https://hdfull720pizle.com/wp-content/uploads/gassal.webp')}</div>
+          <div class="sayfalama"><strong class="on">1</strong><a href="https://hdfull720pizle.com/kategori/dizi/page/2/">2</a></div>`;
+      }
+      if (url.includes('/kategori/vahsi-bati/') || url.includes('/yil/2025/') || url.includes('/imdb-en-iyiler/') || url.includes('/turkce-dublaj-filmler/') || url.includes('/turkce-altyazili-filmler/') || url.includes('/yerli-filmler/')) {
+        return `<div id="listehizala">${cardHtml('odyssey-izle-s', 'Odyssey (2026)', 2026, 'https://hdfull720pizle.com/wp-content/uploads/odyssey.jpg')}</div><div class="sayfalama"><strong class="on">1</strong></div>`;
+      }
+      if (url === 'https://hdfull720pizle.com/?s=odyssey') {
+        return `<div id="listehizala">${cardHtml('odyssey-izle-s', 'Odyssey (2026)', 2026, 'https://hdfull720pizle.com/wp-content/uploads/odyssey.jpg')}</div><div class="sayfalama"><strong class="on">1</strong><a href="https://hdfull720pizle.com/page/2/?s=odyssey">&raquo;</a></div>`;
+      }
+      if (url === 'https://hdfull720pizle.com/?s=missing') {
+        return '<html><body><h1>Sonuç bulunamadı</h1></body></html>';
+      }
+      if (url === 'https://hdfull720pizle.com/filmlers/odyssey-izle-s/') {
+        return `
+          <h1 class="title-border bd-purple">Odyssey (2026)</h1>
+          <div class="bolum-ismi">The Odyssey</div>
+          <div class="filmplus_sources"><div class="sources">
+            <span class="dil current_dil">Türkçe Dublajlı</span>
+            <a href="https://hdfull720pizle.com/filmlers/odyssey-izle-s/2/" class="post-page-numbers"><span class="dil">Türkçe Altyazılı</span></a>
+            <a href="https://hdfull720pizle.com/filmlers/odyssey-izle-s/3/" class="post-page-numbers"><span class="dil">Fragman</span></a>
+          </div></div>
+          <div class="filmalani"><div class="video"><div class="video-container">
+            <iframe src="https://hotstream.club/embed/dub1"></iframe>
+          </div></div></div>
+          <div class="film-afis"><img src="https://hdfull720pizle.com/wp-content/uploads/odyssey.jpg" /></div>
+          <iframe class="trailer-video" src="https://www.youtube.com/embed/trailer123"></iframe>
+          <div id="listelements">
+            <div class="elements">IMDb: 8,4</div>
+            <div class="elements"><a href="/kategori/macera/">Macera</a></div>
+            <div class="elements"><a href="/kategori/fantastik/">Fantastik</a></div>
+          </div>
+          <div id="film-aciklama">Destansı yolculuk &amp; macera.</div>
+          <div class="list-item"><span class="infoelements">Oyuncular: </span><a href="/o/a/">Matt Damon</a>, <a href="/o/b/">Tom Holland</a></div>
+          <div class="list-item"><span class="infoelements">Yapım Yılı: </span><a href="/yil/2026/">2026</a></div>
+          <div class="gallery-item"><a href="https://image.tmdb.org/t/p/original/odyssey-bg.jpg"><img src="x.jpg"/></a></div>`;
+      }
+      if (url === 'https://hdfull720pizle.com/filmlers/odyssey-izle-s/2/') {
+        return `<div class="video-container"><iframe src="https://hotstream.club/embed/sub2"></iframe></div>`;
+      }
+      if (url === 'https://hdfull720pizle.com/filmlers/gassal-4-sezon-izle/') {
+        return `
+          <h1 class="title-border bd-purple">Gassal 4.Sezon</h1>
+          <div class="filmplus_sources"><div class="sources">
+            <span class="dil current_dil">1.BÖLÜM</span>
+            <a href="https://hdfull720pizle.com/filmlers/gassal-4-sezon-izle/2/" class="post-page-numbers"><span class="dil">2.BÖLÜM</span></a>
+          </div></div>
+          <div class="video-container"><iframe src="https://hotstream.club/embed/ep1"></iframe></div>
+          <div class="film-afis"><img src="https://hdfull720pizle.com/wp-content/uploads/gassal.webp" /></div>
+          <div id="listelements"><div class="elements"><a href="/kategori/dizi/">Dizi</a></div></div>
+          <div id="film-aciklama">Kara mizah dizisi.</div>`;
+      }
+      if (url === 'https://hdfull720pizle.com/filmlers/gassal-4-sezon-izle/2/') {
+        return `<iframe src="https://www.youtube.com/embed/skipme"></iframe><div class="video-container"><iframe src="https://hotstream.club/embed/ep2"></iframe></div>`;
+      }
+      if (url === 'https://hotstream.club/embed/dub1') {
+        const cfg = JSON.stringify({videoId: 'vid-dub-1', settings: dubSettings});
+        return `<div id="be-player-config" hidden data-config="${encodeAttr(cfg)}"></div>`;
+      }
+      if (url === 'https://hotstream.club/embed/sub2') {
+        const cfg = JSON.stringify({videoId: 'vid-sub-2', settings: subSettings});
+        return `<div id="be-player-config" hidden data-config="${encodeAttr(cfg)}"></div>`;
+      }
+      if (url === 'https://hotstream.club/embed/ep2') {
+        const cfg = JSON.stringify({videoId: 'vid-ep-2', settings: ep2Settings});
+        return `<div id="be-player-config" hidden data-config="${encodeAttr(cfg)}"></div>`;
+      }
+      throw new Error('Unexpected GET URL in mock: ' + url);
+    },
+    httpPost() {
+      return '{}';
+    }
+  });
+
+  vm.runInContext(script, context, {timeout: 1000});
+
+  mode = 'empty';
+  assert.throws(() => context.getHome(), /Empty|invalid/i);
+
+  mode = 'ok';
+  const home = context.getHome();
+  assert.equal(home.length, 3);
+  assert.equal(home[0].title, 'Öne Çıkanlar');
+  assert.equal(home[0].items[0].id, 'featured-izle');
+  assert.equal(home[1].title, 'Son Eklenen Filmler');
+  assert.equal(home[1].items.length, 1);
+  assert.equal(home[1].items[0].id, 'odyssey-izle-s');
+  assert.equal(home[1].items[0].title, 'Odyssey \u2013 2026');
+  assert.equal(home[2].title, 'Diziler');
+  assert.equal(home[2].items[0].type, 'TV');
+
+  const western = context.browse('MOVIE', 1, JSON.stringify({genre: 'Vahşi Batı'}));
+  assert.equal(western.items.length, 1);
+  assert.equal(western.hasNextPage, false);
+  assert.ok(fetchedUrls.includes('https://hdfull720pizle.com/kategori/vahsi-bati/'));
+
+  const byYear = context.browse('MOVIE', 2, JSON.stringify({year: 2025}));
+  assert.equal(byYear.page, 2);
+  assert.ok(fetchedUrls.includes('https://hdfull720pizle.com/yil/2025/page/2/'));
+
+  const searched = context.search('odyssey', 1);
+  assert.equal(searched.items.length, 1);
+  assert.equal(searched.hasNextPage, true);
+
+  const emptySearch = context.search('missing', 1);
+  assert.equal(emptySearch.items.length, 0);
+  assert.equal(emptySearch.hasNextPage, false);
+
+  const movieDetails = context.getDetails('odyssey-izle-s', 'MOVIE');
+  assert.equal(movieDetails.type, 'MOVIE');
+  assert.equal(movieDetails.rating, 8.4);
+  assert.equal(movieDetails.year, 2026);
+  assert.equal(movieDetails.backdropUrl, 'https://image.tmdb.org/t/p/original/odyssey-bg.jpg');
+  assert.deepEqual(JSON.parse(JSON.stringify(movieDetails.altTitles)), ['The Odyssey']);
+  assert.deepEqual(JSON.parse(JSON.stringify(movieDetails.cast)), ['Matt Damon', 'Tom Holland']);
+  assert.deepEqual(JSON.parse(JSON.stringify(movieDetails.genres)), ['Macera', 'Fantastik']);
+
+  const movieStreams = context.getStreams('odyssey-izle-s', 'MOVIE', null, null);
+  assert.equal(movieStreams.streams.length, 2);
+  assert.equal(movieStreams.streams[0].url, 'https://hotstream.club/list/dub-token');
+  assert.equal(movieStreams.streams[0].serverName, 'Hotstream (Türkçe Dublajlı)');
+  assert.equal(movieStreams.streams[0].audioLang, 'tr');
+  assert.equal(movieStreams.streams[0].headers.Accept, '*/*');
+  assert.equal(movieStreams.streams[1].url, 'https://hotstream.club/list/sub-token');
+  assert.equal(movieStreams.streams[1].serverName, 'Hotstream (Türkçe Altyazılı)');
+  assert.equal(movieStreams.streams[1].audioLang, undefined);
+  assert.equal(movieStreams.subtitles.length, 1);
+  assert.equal(movieStreams.subtitles[0].url, 'https://hotstream.club/upload/subtitles/2026/08/sample.srt');
+  assert.equal(movieStreams.subtitles[0].format, 'SRT');
+  assert.equal(movieStreams.subtitles[0].isExternal, true);
+
+  const tvDetails = context.getDetails('gassal-4-sezon-izle', 'TV');
+  assert.equal(tvDetails.type, 'TV');
+  assert.deepEqual(JSON.parse(JSON.stringify(tvDetails.seasons)), [
+    {seasonNumber: 4, name: '4. Sezon', episodeCount: 2, episodes: []}
+  ]);
+
+  const episodes = context.getEpisodes('gassal-4-sezon-izle', 4);
+  assert.equal(episodes.length, 2);
+  assert.equal(episodes[1].id, '2');
+  assert.equal(episodes[1].episodeNumber, 2);
+  assert.equal(episodes[1].title, '2.BÖLÜM');
+
+  const ep2Streams = context.getStreams('gassal-4-sezon-izle', 'TV', 4, 2);
+  assert.equal(ep2Streams.streams.length, 1);
+  assert.equal(ep2Streams.streams[0].url, 'https://hotstream.club/list/ep2-token');
+  assert.equal(ep2Streams.streams[0].format, 'HLS');
+
+  mode = 'throw';
+  assert.throws(() => context.getDetails('unknown-slug', 'MOVIE'), /Simulated network failure/);
 });
 
 test('build-plugins.cjs --check passes with zero drift', () => {
