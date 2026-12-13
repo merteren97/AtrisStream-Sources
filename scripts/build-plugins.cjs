@@ -36,6 +36,27 @@ const providers = [
     status: 'stable',
     playbackMode: 'native',
     minAppVersion: '0.2.5'
+  },
+  {
+    id: 'movy',
+    description: 'Turkish & English movies, TV series, and anime with native HLS/MP4 playback and subtitles via Movy.sx.',
+    status: 'stable',
+    playbackMode: 'native',
+    minAppVersion: '0.2.5'
+  },
+  {
+    id: 'reanime',
+    description: 'English & Japanese anime with native FlixCloud HLS playback and subtitles via ReAnime.',
+    status: 'stable',
+    playbackMode: 'native',
+    minAppVersion: '0.2.5'
+  },
+  {
+    id: 'animex',
+    description: 'English & Japanese anime with native FlixCloud HLS playback and subtitles via AnimeX.',
+    status: 'stable',
+    playbackMode: 'native',
+    minAppVersion: '0.2.5'
   }
 ];
 

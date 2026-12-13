@@ -139,7 +139,7 @@ test('repo.json satisfies every rule in schemas/repo.schema.json and sha256 inte
     assertHttpsUri(index.homepage, 'repo.homepage');
   }
   assert.ok(Array.isArray(index.sources));
-  assert.equal(index.sources.length, 4);
+  assert.equal(index.sources.length, 7);
 
   const ids = new Set();
   const files = new Set();
@@ -927,6 +927,343 @@ test('hdfull720pizle.js QuickJS VM contract, AES-256-CBC decryption, browse/sear
 
   mode = 'throw';
   assert.throws(() => context.getDetails('unknown-slug', 'MOVIE'), /Simulated network failure/);
+});
+
+test('movy.js mock E2E contract for Movie, TV, Anime and mvm1 cipher in QuickJS-like VM', () => {
+  const script = read('plugins/movy.js');
+  const seed = 'movy-seed-2026';
+  const context = vm.createContext({
+    httpGet(url) {
+      if (url === 'https://www.movy.sx/tr') {
+        const nextData = {
+          props: {
+            pageProps: {
+              defaultSections: [
+                {
+                  name: 'Popüler Filmler',
+                  movies: [{ id: 550, title: 'Fight Club', mediaType: 'movie', poster: '/fc.jpg', release_date: '1999-10-15', vote_average: 8.4 }]
+                }
+              ],
+              recent4k: [{ id: 1396, title: 'Breaking Bad', slug: '/tv/1396', mediaType: 'tv', poster: '/bb.jpg' }]
+            }
+          }
+        };
+        return `<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(nextData)}</script></html>`;
+      }
+      if (url.startsWith('https://db.wecollege.net/3/discover/movie')) {
+        return JSON.stringify({ total_pages: 3, results: [{ id: 550, title: 'Fight Club', poster_path: '/fc.jpg', release_date: '1999-10-15', vote_average: 8.4 }] });
+      }
+      if (url.startsWith('https://db.wecollege.net/3/search/multi')) {
+        return JSON.stringify({ total_pages: 1, results: [{ id: 550, media_type: 'movie', title: 'Fight Club', poster_path: '/fc.jpg' }] });
+      }
+      if (url.startsWith('https://anime.vidy.st/api/search')) {
+        return JSON.stringify({ results: { totalPages: 1, data: [{ slug: '/tr/anime/frieren', title: 'Frieren', poster: '/fr.jpg', rating: '9.1' }] } });
+      }
+      if (url.startsWith('https://db.wecollege.net/3/movie/550')) {
+        return JSON.stringify({
+          id: 550,
+          title: 'Dövüş Kulübü',
+          original_title: 'Fight Club',
+          overview: 'Test',
+          poster_path: '/fc.jpg',
+          backdrop_path: '/fcb.jpg',
+          release_date: '1999-10-15',
+          vote_average: 8.4,
+          runtime: 139,
+          genres: [{ name: 'Drama' }],
+          credits: { cast: [{ name: 'Brad Pitt' }] },
+          external_ids: { imdb_id: 'tt0137523' }
+        });
+      }
+      if (url.startsWith('https://db.wecollege.net/3/tv/1396/season/1')) {
+        return JSON.stringify({ episodes: [{ episode_number: 1, name: 'Pilot', air_date: '2008-01-20', runtime: 58 }] });
+      }
+      if (url === 'https://api.wecollege.net/seed?mediaId=550') {
+        return JSON.stringify({ seed, ttlMs: 60000 });
+      }
+      if (url.startsWith('https://api.wecollege.net/miami/sources')) {
+        return encryptMvm1ForTest(JSON.stringify({
+          sources: [{ url: 'https://cdn.movy.sx/550/master.m3u8', quality: '1080p' }],
+          subtitles: [{ url: 'https://sub.movy.sx/550.vtt', lang: 'en', label: 'English' }]
+        }), seed, 550);
+      }
+      if (url.startsWith('https://subtitles.vidy.st/search?id=550')) {
+        return JSON.stringify([{ url: 'https://sub.vidy.st/550-tr.srt', language: 'tr', display: 'Türkçe', format: 'srt' }]);
+      }
+      throw new Error('Unexpected URL: ' + url);
+    },
+    httpPost() { return '{}'; }
+  });
+  vm.runInContext(script, context, { timeout: 2000 });
+
+  const home = context.getHome();
+  assert.equal(home.length, 2);
+  assert.equal(home[0].items[0].id, '550');
+  assert.equal(home[1].items[0].type, 'TV');
+
+  const browsed = context.browse('MOVIE', 1, null);
+  assert.equal(browsed.hasNextPage, true);
+  assert.equal(browsed.items[0].posterUrl, 'https://www.movy.sx/img/w342/fc.jpg/q50.webp');
+
+  const searched = context.search('fight', 1);
+  assert.equal(searched.items.length, 2);
+  assert.equal(searched.items[1].id, 'frieren');
+
+  const details = context.getDetails('550', 'MOVIE');
+  assert.equal(details.externalIds.imdbId, 'tt0137523');
+  assert.deepEqual(JSON.parse(JSON.stringify(details.altTitles)), ['Fight Club']);
+
+  const eps = context.getEpisodes('1396', 1);
+  assert.equal(eps[0].id, '1396_s1_e1');
+
+  const streams = context.getStreams('550', 'MOVIE', null, null);
+  assert.equal(streams.streams.length, 1);
+  assert.equal(streams.streams[0].url, 'https://cdn.movy.sx/550/master.m3u8');
+  assert.equal(streams.subtitles.length, 2);
+  assert.equal(streams.subtitles[0].language, 'tr');
+});
+
+function buildFlixcloudTestFixture({ decryptedPayload, topLevelSubs, topLevelTracks, apiSubs, apiTracks }) {
+  // Build minimal valid WASM with _s(i32), _r(i32x5)->i32, _c()->i32
+  const fnS = [0x00, 0x20, 0x00, 0x24, 0x00, 0x0b];
+  const fnR = [
+    0x01, 0x01, 0x7f, // local 5 = i
+    0x03, 0x40, // loop
+    0x20, 0x05, 0x20, 0x04, 0x49, // i < len
+    0x04, 0x40, // if
+    0x20, 0x03, 0x20, 0x05, 0x6a, // out + i
+    0x20, 0x00, 0x20, 0x05, 0x6a, 0x2d, 0x00, 0x00,
+    0x20, 0x01, 0x20, 0x05, 0x6a, 0x2d, 0x00, 0x00, 0x73,
+    0x20, 0x02, 0x20, 0x05, 0x6a, 0x2d, 0x00, 0x00, 0x73,
+    0x3a, 0x00, 0x00,
+    0x20, 0x05, 0x41, 0x01, 0x6a, 0x21, 0x05,
+    0x0c, 0x01,
+    0x0b, 0x0b, 0x41, 0x00, 0x0b
+  ];
+  const fnC = [0x00, 0x41, 0x80, 0x10, 0x0b]; // returns 2048
+
+  const xorKey = Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 7 + 3) & 0xff));
+  const wasm = [];
+  wasm.push(0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00);
+  const typeSec = [0x03, 0x60, 0x01, 0x7f, 0x00, 0x60, 0x05, 0x7f, 0x7f, 0x7f, 0x7f, 0x7f, 0x01, 0x7f, 0x60, 0x00, 0x01, 0x7f];
+  wasm.push(1, typeSec.length, ...typeSec);
+  wasm.push(3, 4, 3, 0, 1, 2);
+  wasm.push(5, 3, 1, 0, 1);
+  wasm.push(6, 6, 1, 0x7f, 0x01, 0x41, 0x00, 0x0b);
+  const expSec = [0x03, 0x02, 95, 115, 0x00, 0x00, 0x02, 95, 114, 0x00, 0x01, 0x02, 95, 99, 0x00, 0x02];
+  wasm.push(7, expSec.length, ...expSec);
+  const codeSec = [0x03, fnS.length, ...fnS, fnR.length, ...fnR, fnC.length, ...fnC];
+  wasm.push(10, codeSec.length, ...codeSec);
+  const dataSec = [0x01, 0x00, 0x41, 0x80, 0x10, 0x0b, 32, ...xorKey];
+  wasm.push(11, dataSec.length, ...dataSec);
+  const wasmB64 = Buffer.from(wasm).toString('base64');
+
+  const seed = '12345678abcdef0123456789abcdef01';
+  let e = seed;
+  for (let r = 0; r < 3; r++) e = crypto.createHash('sha256').update(e + String(r)).digest('hex');
+  let a = e;
+  for (let r = 0; r < 3; r++) a = crypto.createHash('sha256').update(a + String(r)).digest('hex');
+
+  const keyField = 'kf_' + e.slice(8, 16);
+  const ivField = 'ivf_' + e.slice(16, 24);
+  const cd = 'cd_' + e.slice(24, 32);
+  const ad = 'ad_' + e.slice(32, 40);
+  const od = 'od_' + e.slice(40, 48);
+  const tokenField = e.slice(48, 64) + '_' + e.slice(56, 64);
+  const keyFrag2Field = a.slice(0, 16) + '_' + a.slice(16, 24);
+  const mToken = 'tok_test_123';
+
+  const frag1 = Buffer.from('AAAA');
+  const frag2 = Buffer.from('BBBB');
+  const frag3 = Buffer.from('CCCC');
+  const oBytes = Buffer.from([0, 1, 2, 3].map(i => frag1[i] ^ frag2[i] ^ frag3[i]));
+
+  const h = crypto.pbkdf2Sync(oBytes, Buffer.from(seed, 'utf8'), 1000, 32, 'sha256');
+  const seedBuf = Buffer.from(seed, 'utf8');
+  const q = Buffer.from(Array.from({ length: 32 }, (_, i) => h[i] ^ seedBuf[i % seedBuf.length]));
+  const pe = crypto.createHash('sha256').update(q).digest();
+  const iv = Buffer.alloc(16, 0x09);
+
+  const cipher = crypto.createCipheriv('aes-256-cbc', pe, iv);
+  const ct = Buffer.concat([cipher.update(Buffer.from(JSON.stringify(decryptedPayload), 'utf8')), cipher.final()]);
+
+  const vidKey = crypto.createHash('sha256').update(mToken + 'vid').digest('hex').slice(0, 10);
+  const keyKey = crypto.createHash('sha256').update(mToken + 'key').digest('hex').slice(0, 10);
+
+  const embedDataJson = JSON.stringify({
+    type: 'data',
+    nodes: [{
+      type: 'data',
+      data: [{
+        obfuscation_seed: 1,
+        obfuscated_crypto_data: 2,
+        [keyFrag2Field]: 3,
+        [tokenField]: 4,
+        w_payload: 5,
+        ...(topLevelSubs ? { subtitles: 6 } : {}),
+        ...(topLevelTracks ? { tracks: topLevelSubs ? 7 : 6 } : {})
+      },
+      seed,
+      { [cd]: { [ad]: [{ [od]: { [keyField]: frag1.toString('base64'), [ivField]: iv.toString('base64') } }] } },
+      frag2.toString('base64'),
+      mToken,
+      wasmB64,
+      ...(topLevelSubs ? [topLevelSubs] : []),
+      ...(topLevelTracks ? [topLevelTracks] : [])]
+    }]
+  });
+
+  const apiM3u8Json = JSON.stringify({
+    [vidKey]: ct.toString('base64'),
+    [keyKey]: frag3.toString('base64'),
+    ...(apiSubs ? { subtitles: apiSubs } : {}),
+    ...(apiTracks ? { tracks: apiTracks } : {})
+  });
+
+  return { embedDataJson, apiM3u8Json, xorKeyB64: xorKey.toString('base64') };
+}
+
+test('reanime.js pure-JS TinyWasmVm + PBKDF2 + AES-CBC + subtitle extraction in QuickJS-like VM', () => {
+  const script = read('plugins/reanime.js');
+  const flix = buildFlixcloudTestFixture({
+    decryptedPayload: {
+      url: 'https://cdn.flixcloud.cc/v7/reanime/master.m3u8',
+      subtitles: [
+        { file: '/subs/en.vtt', lang: 'en', label: 'English' },
+        { src: 'https://cdn.flixcloud.cc/subs/ja.srt', language: 'ja', display: 'Japanese' }
+      ],
+      tracks: [
+        { url: '/subs/en.vtt', lang: 'en', label: 'English Duplicate' },
+        { src: 'subs/tr.ass', lang: 'tr', name: 'Türkçe' }
+      ]
+    }
+  });
+
+  const context = vm.createContext({
+    httpGet(url) {
+      if (url === 'https://reanime.cz/api/v1/home') {
+        return JSON.stringify({
+          data: {
+            latest_aired: [{ anime_id: 'solo-leveling', title: { english: 'Solo Leveling' }, cover_image: { large: 'https://cdn.reanime.cz/sl.jpg' }, season_year: 2024, average_score: 88 }]
+          }
+        });
+      }
+      if (url.startsWith('https://reanime.cz/api/v1/search?q=solo')) {
+        return JSON.stringify({ items: [{ anime_id: 'solo-leveling', title: 'Solo Leveling', poster: 'https://cdn.reanime.cz/sl.jpg' }] });
+      }
+      if (url === 'https://reanime.cz/api/v1/anime/solo-leveling') {
+        return JSON.stringify({ data: { anime_id: 'solo-leveling', anilist_id: 151807, mal_id: 52299, title: { english: 'Solo Leveling', romaji: 'Ore dake Level Up na Ken' } } });
+      }
+      if (url === 'https://reanime.cz/watch/solo-leveling/__data.json?ep=1') {
+        return JSON.stringify({
+          type: 'data',
+          nodes: [{ type: 'data', data: [{ episodes: 1 }, [2], { id: 3, number: 4, title: 5, playable: 6 }, 'ep1', 1, 'Episode 1', true] }]
+        });
+      }
+      if (url === 'https://reanime.cz/api/flix/151807/1?mal=52299') {
+        return JSON.stringify({
+          servers: [{ serverName: 'HD-1', dataLink: 'https://flixcloud.cc/e/re1?v=1', dataType: 'sub' }]
+        });
+      }
+      if (url === 'https://flixcloud.cc/e/re1/__data.json?v=1') return flix.embedDataJson;
+      if (url === 'https://flixcloud.cc/api/m3u8/tok_test_123') return flix.apiM3u8Json;
+      throw new Error('Unexpected URL: ' + url);
+    },
+    httpPost() { return '{}'; }
+  });
+  vm.runInContext(script, context, { timeout: 3000 });
+
+  const home = context.getHome();
+  assert.equal(home[0].items[0].id, 'solo-leveling');
+  assert.equal(home[0].items[0].rating, 8.8);
+
+  const details = context.getDetails('solo-leveling', 'ANIME');
+  assert.equal(details.externalIds.anilistId, 151807);
+  assert.equal(details.seasons[0].episodes.length, 1);
+
+  const streams = context.getStreams('solo-leveling', 'ANIME', 1, 1);
+  assert.equal(streams.streams.length, 1);
+  assert.equal(streams.streams[0].url, 'https://cdn.flixcloud.cc/v7/reanime/master.m3u8');
+  assert.equal(streams.streams[0].headers['X-Atris-Playlist-Xor-Key'], flix.xorKeyB64);
+  assert.equal(streams.streams[0].headers.Referer, 'https://flixcloud.cc/');
+  assert.equal(streams.streams[0].audioLang, 'sub');
+  assert.equal(streams.subtitles.length, 3);
+  assert.equal(streams.subtitles[0].url, 'https://flixcloud.cc/subs/en.vtt');
+  assert.equal(streams.subtitles[1].url, 'https://cdn.flixcloud.cc/subs/ja.srt');
+  assert.equal(streams.subtitles[1].format, 'SRT');
+  assert.equal(streams.subtitles[2].url, 'https://flixcloud.cc/subs/tr.ass');
+  assert.equal(streams.subtitles[2].format, 'ASS');
+  assert.equal(streams.subtitles[2].headers.Referer, 'https://flixcloud.cc/');
+});
+
+test('animex.js pure-JS TinyWasmVm + NDJSON + AniList GraphQL + subtitle extraction in QuickJS-like VM', () => {
+  const script = read('plugins/animex.js');
+  const flix = buildFlixcloudTestFixture({
+    decryptedPayload: {
+      m3u8: 'https://cdn.flixcloud.cc/v7/animex/master.m3u8',
+      tracks: [{ file: '/tracks/en.vtt', srclang: 'en', label: 'English' }]
+    },
+    apiTracks: [{ src: 'https://cdn.flixcloud.cc/tracks/es.srt', lang: 'es', label: 'Spanish' }]
+  });
+
+  const context = vm.createContext({
+    httpGet(url) {
+      if (url === 'https://animex.one/home/__data.json') {
+        return JSON.stringify({
+          sectionsData: {
+            trendingAnime: [{ anilistId: 185660, title: { english: 'DAN DA DAN Season 2' }, averageScore: 86 }]
+          }
+        });
+      }
+      if (url === 'https://animex.one/anime/185660/__data.json') {
+        return JSON.stringify({
+          animeInfo: { anilistId: 185660, malId: 60000, title: { english: 'DAN DA DAN: Season 2!' }, totalEpisodes: 3, nextAiringEpisode: { episode: 3 }, averageScore: 86 }
+        });
+      }
+      if (url === 'https://animex.one/watch/dan-da-dan-season-2-185660-episode-1/__data.json?x-sveltekit-invalidated=01') {
+        return '{"type":"data","nodes":[{"type":"data","data":[{"title":1},"Dandadan"]}]}\n' +
+          '{"type":"chunk","id":1,"data":[{"zen":1},{"data":2},[3],{"player_url":4},"https://flixcloud.cc/e/ax1?v=2"]}';
+      }
+      if (url === 'https://flixcloud.cc/e/ax1/__data.json?v=2') return flix.embedDataJson;
+      if (url === 'https://flixcloud.cc/api/m3u8/tok_test_123') return flix.apiM3u8Json;
+      throw new Error('Unexpected URL: ' + url);
+    },
+    httpPost(url, body) {
+      if (url === 'https://graphql.anilist.co') {
+        const parsed = JSON.parse(body);
+        assert.ok(parsed.query.includes('Page'));
+        return JSON.stringify({
+          data: {
+            Page: {
+              pageInfo: { hasNextPage: true },
+              media: [{ id: 185660, title: { english: 'DAN DA DAN Season 2' }, averageScore: 86 }]
+            }
+          }
+        });
+      }
+      throw new Error('Unexpected POST URL: ' + url);
+    }
+  });
+  vm.runInContext(script, context, { timeout: 3000 });
+
+  const home = context.getHome();
+  assert.equal(home[0].items[0].id, '185660');
+
+  const browsed = context.browse('ANIME', 1, JSON.stringify({ presetId: 'popular' }));
+  assert.equal(browsed.hasNextPage, true);
+  assert.equal(browsed.items[0].rating, 8.6);
+
+  const details = context.getDetails('185660', 'ANIME');
+  assert.equal(details.seasons[0].episodes.length, 3);
+  assert.equal(details.seasons[0].episodes[2].isReleased, false);
+
+  const streams = context.getStreams('185660', 'ANIME', 1, 1);
+  assert.equal(streams.streams.length, 1);
+  assert.equal(streams.streams[0].url, 'https://cdn.flixcloud.cc/v7/animex/master.m3u8');
+  assert.equal(streams.streams[0].headers['X-Atris-Playlist-Xor-Key'], flix.xorKeyB64);
+  assert.equal(streams.subtitles.length, 2);
+  assert.equal(streams.subtitles[0].url, 'https://flixcloud.cc/tracks/en.vtt');
+  assert.equal(streams.subtitles[1].url, 'https://cdn.flixcloud.cc/tracks/es.srt');
 });
 
 test('build-plugins.cjs --check passes with zero drift', () => {

@@ -80,6 +80,65 @@
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
       "sha256": "6e18a66a728f351a609630c80cf33b76b1c6fa865950f00c594307d051498d11"
+    },
+    {
+      "id": "movy",
+      "name": "Movy.sx (TR)",
+      "supportedTypes": [
+        "MOVIE",
+        "TV",
+        "ANIME"
+      ],
+      "languages": [
+        "tr",
+        "en"
+      ],
+      "version": "1.0.0",
+      "description": "Turkish & English movies, TV series, and anime with native HLS/MP4 playback and subtitles via Movy.sx.",
+      "driverType": "JS_PLUGIN",
+      "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/movy.js",
+      "status": "stable",
+      "playbackMode": "native",
+      "minAppVersion": "0.2.5",
+      "sha256": "65e293499e885fd52c45c6c3b4c4169787690291fe4565d3e24f6506ad3453d9"
+    },
+    {
+      "id": "reanime",
+      "name": "ReAnime",
+      "supportedTypes": [
+        "ANIME"
+      ],
+      "languages": [
+        "en",
+        "ja"
+      ],
+      "version": "1.0.0",
+      "description": "English & Japanese anime with native FlixCloud HLS playback and subtitles via ReAnime.",
+      "driverType": "JS_PLUGIN",
+      "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/reanime.js",
+      "status": "stable",
+      "playbackMode": "native",
+      "minAppVersion": "0.2.5",
+      "sha256": "c9d8aed56602ea728cd85277205e73a8aa5d5dc34c9fab9744298515824d3fec"
+    },
+    {
+      "id": "animex",
+      "name": "AnimeX",
+      "supportedTypes": [
+        "ANIME"
+      ],
+      "languages": [
+        "en",
+        "ja"
+      ],
+      "version": "1.0.0",
+      "description": "English & Japanese anime with native FlixCloud HLS playback and subtitles via AnimeX.",
+      "driverType": "JS_PLUGIN",
+      "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/animex.js",
+      "status": "stable",
+      "playbackMode": "native",
+      "minAppVersion": "0.2.5",
+      "sha256": "e7080da62fe2d4880fb048b153fc8fdfbafc2ae2a8b28c62b66c577b6062009b"
     }
   ]
 }
