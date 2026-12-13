@@ -93,14 +93,14 @@
         "tr",
         "en"
       ],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Turkish & English movies, TV series, and anime with native HLS/MP4 playback and subtitles via Movy.sx.",
       "driverType": "JS_PLUGIN",
       "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/movy.js",
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
-      "sha256": "65e293499e885fd52c45c6c3b4c4169787690291fe4565d3e24f6506ad3453d9"
+      "sha256": "5c026260c1d65d01a3db72bc26d8f9ece47aa9894712d7f858209df40f929b81"
     },
     {
       "id": "reanime",

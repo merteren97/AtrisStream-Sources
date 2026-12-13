@@ -1023,6 +1023,45 @@ test('movy.js mock E2E contract for Movie, TV, Anime and mvm1 cipher in QuickJS-
   assert.equal(streams.subtitles[0].language, 'tr');
 });
 
+test('movy.js extractNextDataJson and getHome handle Turkish İ characters before __NEXT_DATA__', () => {
+  const script = read('plugins/movy.js');
+  const nextData = {
+    props: {
+      pageProps: {
+        defaultSections: [
+          {
+            name: 'Trend Filmler',
+            movies: [{ id: 550, title: 'Fight Club', mediaType: 'movie', poster: '/fc.jpg' }]
+          }
+        ]
+      }
+    }
+  };
+  const prefixWithTurkishI = '<html><head><title>' + 'İ'.repeat(48) + ' İzle</title><script>var s="İİİ";</script></head><body>';
+  const html = `${prefixWithTurkishI}<script id="__NEXT_DATA__" type="application/json">${JSON.stringify(nextData)}</script></body></html>`;
+
+  const context = vm.createContext({
+    httpGet(url) {
+      if (url === 'https://www.movy.sx/tr') return html;
+      throw new Error('Unexpected URL: ' + url);
+    },
+    httpPost() { return '{}'; }
+  });
+  vm.runInContext(script, context, { timeout: 2000 });
+
+  const extracted = context.extractNextDataJson(html);
+  assert.equal(extracted, JSON.stringify(nextData));
+
+  const uppercaseHtml = `${prefixWithTurkishI}<SCRIPT type="application/json" ID='__NEXT_DATA__'>${JSON.stringify(nextData)}</SCRIPT></body></html>`;
+  assert.equal(context.extractNextDataJson(uppercaseHtml), JSON.stringify(nextData));
+
+  const home = context.getHome();
+  assert.equal(home.length, 1);
+  assert.equal(home[0].title, 'Trend Filmler');
+  assert.equal(home[0].items[0].id, '550');
+  assert.equal(home[0].items[0].title, 'Fight Club');
+});
+
 function buildFlixcloudTestFixture({ decryptedPayload, topLevelSubs, topLevelTracks, apiSubs, apiTracks }) {
   // Build minimal valid WASM with _s(i32), _r(i32x5)->i32, _c()->i32
   const fnS = [0x00, 0x20, 0x00, 0x24, 0x00, 0x0b];

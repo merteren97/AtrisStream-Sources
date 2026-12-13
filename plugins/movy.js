@@ -11,7 +11,7 @@ var manifest = {
     "tr",
     "en"
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "browsePresets": [
     {
       "id": "popular",
@@ -180,22 +180,8 @@ function normalizeAnimeSlug(rawSlug) {
 }
 
 function extractNextDataJson(html) {
-  var lower = String(html || '').toLowerCase();
-  var searchFrom = 0;
-  while (true) {
-    var relStart = lower.indexOf('<script', searchFrom);
-    if (relStart < 0) return null;
-    var relEnd = html.indexOf('>', relStart);
-    if (relEnd < 0) return null;
-    var openTag = html.slice(relStart, relEnd + 1);
-    if (openTag.indexOf('id="__NEXT_DATA__"') >= 0 || openTag.indexOf("id='__NEXT_DATA__'") >= 0) {
-      var contentStart = relEnd + 1;
-      var closeIdx = lower.indexOf('</script>', contentStart);
-      if (closeIdx < 0) return null;
-      return html.slice(contentStart, closeIdx);
-    }
-    searchFrom = relEnd + 1;
-  }
+  var m = /<script\b[^>]*\sid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script\s*>/i.exec(String(html || ''));
+  return m ? m[1] : null;
 }
 
 function parseHomeMediaItem(obj) {
