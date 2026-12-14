@@ -112,14 +112,14 @@
         "en",
         "ja"
       ],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "English & Japanese anime with native FlixCloud HLS playback and subtitles via ReAnime.",
       "driverType": "JS_PLUGIN",
       "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/reanime.js",
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
-      "sha256": "c9d8aed56602ea728cd85277205e73a8aa5d5dc34c9fab9744298515824d3fec"
+      "sha256": "a1701376cbfac3a53a5cdfb97dc2bf8ad1c31d3c471870d7300137a8037f7c5f"
     },
     {
       "id": "animex",
@@ -131,14 +131,14 @@
         "en",
         "ja"
       ],
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "English & Japanese anime with native FlixCloud HLS playback and subtitles via AnimeX.",
       "driverType": "JS_PLUGIN",
       "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/animex.js",
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
-      "sha256": "abf51a58a0c9421bddcaa1458570ddf3cf52ea9e8e6071155947a844092aa2a1"
+      "sha256": "71083cd9323c80a4b30c403638ab6dee335008498f9a20a21b5d14606d9cd3c5"
     }
   ]
 }

@@ -9,7 +9,7 @@ var manifest = {
     "en",
     "ja"
   ],
-  "version": "1.0.1",
+  "version": "1.0.2",
   "browsePresets": [
     {
       "id": "trending",
@@ -89,6 +89,27 @@ var ANILIST_HEADERS_JSON = JSON.stringify({
   'Content-Type': 'application/json',
   'Accept': 'application/json'
 });
+
+var SITE_ORIGIN_COOLDOWN_MS = 5 * 60 * 1000;
+var siteOriginDownUntil = 0;
+
+function isSiteOriginCoolingDown() {
+  return siteOriginDownUntil > 0 && Date.now() < siteOriginDownUntil;
+}
+
+function fetchSiteText(url) {
+  if (isSiteOriginCoolingDown()) {
+    throw new Error('AnimeX origin recently unreachable (cooldown active)');
+  }
+  try {
+    var body = fetchText(url, SITE_HEADERS_JSON);
+    siteOriginDownUntil = 0;
+    return body;
+  } catch (err) {
+    siteOriginDownUntil = Date.now() + SITE_ORIGIN_COOLDOWN_MS;
+    throw err;
+  }
+}
 
 function fetchText(url, headersJson) {
   var body = httpGet(url, headersJson || SITE_HEADERS_JSON);
@@ -1370,7 +1391,7 @@ function fetchAnilistHomeSections() {
 function getHome() {
   var sections = [];
   try {
-    var raw = fetchText(SITE_URL + '/home/__data.json', SITE_HEADERS_JSON);
+    var raw = fetchSiteText(SITE_URL + '/home/__data.json');
     var merged = decodeSveltekitMerged(raw);
 
     if (merged.sectionsData && typeof merged.sectionsData === 'object') {
@@ -1585,7 +1606,7 @@ function buildAnimexDetails(info, merged, mediaId) {
 function getDetails(id, type) {
   var mediaId = String(id || '').trim();
   try {
-    var raw = fetchText(SITE_URL + '/anime/' + encodeURIComponent(mediaId) + '/__data.json', SITE_HEADERS_JSON);
+    var raw = fetchSiteText(SITE_URL + '/anime/' + encodeURIComponent(mediaId) + '/__data.json');
     var merged = decodeSveltekitMerged(raw);
     var info = (merged && (merged.animeInfo || merged.anime || merged.media)) || merged || {};
     return buildAnimexDetails(info, merged, mediaId);
@@ -1598,7 +1619,7 @@ function getDetails(id, type) {
 function getEpisodes(id, season) {
   var mediaId = String(id || '').trim();
   try {
-    var raw = fetchText(SITE_URL + '/anime/' + encodeURIComponent(mediaId) + '/__data.json', SITE_HEADERS_JSON);
+    var raw = fetchSiteText(SITE_URL + '/anime/' + encodeURIComponent(mediaId) + '/__data.json');
     var merged = decodeSveltekitMerged(raw);
     return parseAnimexEpisodes(merged, mediaId);
   } catch (_) {
@@ -1642,12 +1663,12 @@ function getStreams(id, type, season, episode) {
   var epNum = Math.max(1, Number(episode) || 1);
   var merged;
   try {
-    var detailsRaw = fetchText(SITE_URL + '/anime/' + encodeURIComponent(mediaId) + '/__data.json', SITE_HEADERS_JSON);
+    var detailsRaw = fetchSiteText(SITE_URL + '/anime/' + encodeURIComponent(mediaId) + '/__data.json');
     var detailsMerged = decodeSveltekitMerged(detailsRaw);
     var watchSlug = buildAnimexWatchSlug(detailsMerged, mediaId);
 
     var watchUrl = SITE_URL + '/watch/' + encodeURIComponent(watchSlug) + '-episode-' + epNum + '/__data.json?x-sveltekit-invalidated=01';
-    var raw = fetchText(watchUrl, SITE_HEADERS_JSON);
+    var raw = fetchSiteText(watchUrl);
     merged = decodeSveltekitNdjson(raw);
   } catch (_) {
     throw new Error('AnimeX origin (animex.one) is currently unreachable — use Switch Source (ReAnime / CNO / TRAnimeİzle) to watch.');

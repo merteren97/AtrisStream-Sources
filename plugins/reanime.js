@@ -9,7 +9,7 @@ var manifest = {
     "en",
     "ja"
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "browsePresets": [
     {
       "id": "latest_aired",
@@ -1325,6 +1325,23 @@ function search(query, page) {
   };
 }
 
+function cleanHtmlText(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  var cleaned = raw
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return cleaned || null;
+}
+
 function getEpisodes(id, season) {
   var mediaId = String(id || '').trim();
   var raw = fetchText(SITE_URL + '/watch/' + encodeURIComponent(mediaId) + '/__data.json?ep=1', SITE_HEADERS_JSON);
@@ -1341,7 +1358,7 @@ function getEpisodes(id, season) {
       seasonNumber: 1,
       episodeNumber: epNum,
       title: title,
-      overview: strField(el, ['overview', 'description']),
+      overview: cleanHtmlText(strField(el, ['overview', 'description'])),
       thumbnailUrl: extractImageUrl(el, ['thumbnail', 'image', 'still']),
       runtimeMinutes: intField(el, ['duration', 'runtime']),
       isReleased: isReleased
@@ -1382,7 +1399,7 @@ function getDetails(id, type) {
     sourceId: manifest.id,
     type: 'ANIME',
     title: title,
-    description: strField(info, ['synopsis', 'description', 'overview']),
+    description: cleanHtmlText(strField(info, ['synopsis', 'description', 'overview'])),
     posterUrl: extractImageUrl(info, ['cover_image', 'coverImage', 'poster', 'posterUrl', 'poster_url', 'image']),
     backdropUrl: extractImageUrl(info, ['banner_image', 'bannerImage', 'banner', 'backdropUrl', 'backdrop_url']),
     year: intField(info, ['season_year', 'seasonYear', 'year']),
