@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "name": "AtrisStream Sources",
   "version": "2.0.0",
-  "description": "Official native-streaming media source plugins for AtrisStream Desktop and Android TV.",
+  "description": "Official native-streaming media source plugins for AtrisStream Desktop, Android TV, webOS TV and mobile.",
   "homepage": "https://github.com/merteren97/AtrisStream-Sources",
   "sources": [
     {

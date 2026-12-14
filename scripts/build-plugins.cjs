@@ -6,7 +6,7 @@ const root = path.join(__dirname, '..');
 const rawPrefix = 'https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/';
 const repoVersion = '2.0.0';
 const schemaVersion = 2;
-const repoDescription = 'Official native-streaming media source plugins for AtrisStream Desktop and Android TV.';
+const repoDescription = 'Official native-streaming media source plugins for AtrisStream Desktop, Android TV, webOS TV and mobile.';
 
 const providers = [
   {
