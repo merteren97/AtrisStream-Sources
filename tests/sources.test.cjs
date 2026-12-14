@@ -124,6 +124,7 @@ function encryptMvm1ForTest(plaintext, seed, mediaId) {
 }
 
 test('repo.json satisfies every rule in schemas/repo.schema.json and sha256 integrity', () => {
+  assert.ok(Buffer.byteLength(read('repo.json')) <= 2 * 1024 * 1024, 'Index exceeds webOS 2 MiB limit');
   for (const reqKey of schema.required) {
     assert.ok(Object.hasOwn(index, reqKey), `Missing required top-level field: ${reqKey}`);
   }
@@ -183,6 +184,7 @@ test('repo.json satisfies every rule in schemas/repo.schema.json and sha256 inte
     files.add(relative);
 
     const rawContent = read(relative);
+    assert.ok(Buffer.byteLength(rawContent) <= 512 * 1024, relative + " exceeds webOS 512 KiB limit");
     const actualSha = crypto.createHash('sha256').update(rawContent, 'utf8').digest('hex');
     assert.equal(entry.sha256, actualSha, `SHA-256 mismatch for ${relative}`);
 
