@@ -9,7 +9,7 @@ var manifest = {
     "en",
     "ja"
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "browsePresets": [
     {
       "id": "trending",
@@ -83,6 +83,11 @@ var FLIXCLOUD_HEADERS_JSON = JSON.stringify({
   'Referer': FLIXCLOUD_BASE + '/',
   'Origin': FLIXCLOUD_BASE,
   'User-Agent': USER_AGENT
+});
+
+var ANILIST_HEADERS_JSON = JSON.stringify({
+  'Content-Type': 'application/json',
+  'Accept': 'application/json'
 });
 
 function fetchText(url, headersJson) {
@@ -1335,46 +1340,80 @@ function parseAnilistPage(root, page) {
   };
 }
 
-function getHome() {
-  var raw = fetchText(SITE_URL + '/home/__data.json', SITE_HEADERS_JSON);
-  var merged = decodeSveltekitMerged(raw);
-  var sections = [];
+function fetchAnilistHomeSections() {
+  var gqlQuery = 'query {' +
+    ' trending: Page(page: 1, perPage: 16) {' +
+    ' media(type: ANIME, sort: TRENDING_DESC, isAdult: false) {' +
+    ' id title { english romaji native userPreferred } coverImage { extraLarge large medium } bannerImage seasonYear averageScore' +
+    ' } }' +
+    ' popular: Page(page: 1, perPage: 16) {' +
+    ' media(type: ANIME, sort: POPULARITY_DESC, isAdult: false) {' +
+    ' id title { english romaji native userPreferred } coverImage { extraLarge large medium } bannerImage seasonYear averageScore' +
+    ' } } }';
 
-  if (merged.sectionsData && typeof merged.sectionsData === 'object') {
-    var secDefs = [
-      ['trendingAnime', 'Trending Anime'],
-      ['seasonalAnime', 'Seasonal Anime'],
-      ['popularMovies', 'Popular Movies'],
-      ['allTimePopular', 'All Time Popular'],
-      ['upcomingAnime', 'Upcoming Anime']
-    ];
-    for (var i = 0; i < secDefs.length; i++) {
-      var arr = merged.sectionsData[secDefs[i][0]];
-      if (Array.isArray(arr)) {
-        var items = arr.map(parseAnimexCard).filter(Boolean);
-        if (items.length > 0) sections.push({ title: secDefs[i][1], items: items });
+  var root = postJson(ANILIST_GRAPHQL_URL, { query: gqlQuery }, ANILIST_HEADERS_JSON);
+  var data = (root && root.data) || {};
+  var sections = [];
+  var defs = [
+    ['trending', 'Trending Anime'],
+    ['popular', 'All Time Popular']
+  ];
+  for (var i = 0; i < defs.length; i++) {
+    var pageObj = data[defs[i][0]];
+    var mediaArr = (pageObj && Array.isArray(pageObj.media)) ? pageObj.media : [];
+    var items = mediaArr.map(parseAnimexCard).filter(Boolean);
+    if (items.length > 0) sections.push({ title: defs[i][1], items: items });
+  }
+  return sections;
+}
+
+function getHome() {
+  var sections = [];
+  try {
+    var raw = fetchText(SITE_URL + '/home/__data.json', SITE_HEADERS_JSON);
+    var merged = decodeSveltekitMerged(raw);
+
+    if (merged.sectionsData && typeof merged.sectionsData === 'object') {
+      var secDefs = [
+        ['trendingAnime', 'Trending Anime'],
+        ['seasonalAnime', 'Seasonal Anime'],
+        ['popularMovies', 'Popular Movies'],
+        ['allTimePopular', 'All Time Popular'],
+        ['upcomingAnime', 'Upcoming Anime']
+      ];
+      for (var i = 0; i < secDefs.length; i++) {
+        var arr = merged.sectionsData[secDefs[i][0]];
+        if (Array.isArray(arr)) {
+          var items = arr.map(parseAnimexCard).filter(Boolean);
+          if (items.length > 0) sections.push({ title: secDefs[i][1], items: items });
+        }
       }
     }
+
+    if (sections.length === 0) {
+      var fbDefs = [
+        ['heroData', 'Featured'],
+        ['trending', 'Trending'],
+        ['popular', 'Popular'],
+        ['recent', 'Recent Episodes'],
+        ['latest', 'Latest'],
+        ['airing', 'Airing']
+      ];
+      for (var j = 0; j < fbDefs.length; j++) {
+        var fbArr = merged[fbDefs[j][0]];
+        if (Array.isArray(fbArr)) {
+          var fbItems = fbArr.map(parseAnimexCard).filter(Boolean);
+          if (fbItems.length > 0) sections.push({ title: fbDefs[j][1], items: fbItems });
+        }
+      }
+    }
+  } catch (_) {
+    sections = [];
   }
 
   if (sections.length === 0) {
-    var fbDefs = [
-      ['heroData', 'Featured'],
-      ['trending', 'Trending'],
-      ['popular', 'Popular'],
-      ['recent', 'Recent Episodes'],
-      ['latest', 'Latest'],
-      ['airing', 'Airing']
-    ];
-    for (var j = 0; j < fbDefs.length; j++) {
-      var fbArr = merged[fbDefs[j][0]];
-      if (Array.isArray(fbArr)) {
-        var fbItems = fbArr.map(parseAnimexCard).filter(Boolean);
-        if (fbItems.length > 0) sections.push({ title: fbDefs[j][1], items: fbItems });
-      }
-    }
+    return fetchAnilistHomeSections();
   }
-
   return sections;
 }
 
@@ -1409,7 +1448,7 @@ function browse(type, page, filterJson) {
     ' id title { english romaji native userPreferred } coverImage { extraLarge large medium } bannerImage seasonYear averageScore' +
     ' } } }';
 
-  var root = postJson(ANILIST_GRAPHQL_URL, { query: gqlQuery, variables: vars }, '{}');
+  var root = postJson(ANILIST_GRAPHQL_URL, { query: gqlQuery, variables: vars }, ANILIST_HEADERS_JSON);
   return parseAnilistPage(root, page);
 }
 
@@ -1428,7 +1467,7 @@ function search(query, page) {
   var root = postJson(ANILIST_GRAPHQL_URL, {
     query: gqlQuery,
     variables: { search: term, page: page, perPage: 24 }
-  }, '{}');
+  }, ANILIST_HEADERS_JSON);
   return parseAnilistPage(root, page);
 }
 
@@ -1478,12 +1517,28 @@ function parseAnimexEpisodes(merged, mediaId) {
   return out;
 }
 
-function getDetails(id, type) {
-  var mediaId = String(id || '').trim();
-  var raw = fetchText(SITE_URL + '/anime/' + encodeURIComponent(mediaId) + '/__data.json', SITE_HEADERS_JSON);
-  var merged = decodeSveltekitMerged(raw);
-  var info = (merged && (merged.animeInfo || merged.anime || merged.media)) || merged || {};
+function fetchAnilistMedia(mediaId) {
+  if (!/^\d+$/.test(mediaId)) {
+    throw new Error('AnimeX origin unreachable and non-numeric ID cannot fallback to AniList: ' + mediaId);
+  }
+  var gqlQuery = 'query ($id: Int) {' +
+    ' Media(id: $id, type: ANIME) {' +
+    ' id idMal title { english romaji native userPreferred } synonyms description(asHtml: false)' +
+    ' coverImage { extraLarge large medium } bannerImage seasonYear averageScore genres episodes duration' +
+    ' nextAiringEpisode { episode }' +
+    ' } }';
+  var root = postJson(ANILIST_GRAPHQL_URL, {
+    query: gqlQuery,
+    variables: { id: Number(mediaId) }
+  }, ANILIST_HEADERS_JSON);
+  var media = root && root.data && root.data.Media;
+  if (!media || typeof media !== 'object') {
+    throw new Error('AniList Media not found for id: ' + mediaId);
+  }
+  return media;
+}
 
+function buildAnimexDetails(info, merged, mediaId) {
   var title = extractTitle(info) || mediaId;
   var genres = Array.isArray(info.genres) ? info.genres.filter(function (g) { return typeof g === 'string'; }) : [];
   var episodes = parseAnimexEpisodes(merged, mediaId);
@@ -1500,12 +1555,17 @@ function getDetails(id, type) {
   if (anilistId == null && /^\d+$/.test(mediaId)) anilistId = Number(mediaId);
   var malId = intField(info, ['malId', 'idMal', 'mal_id']);
 
+  var desc = strField(info, ['description', 'synopsis', 'overview']);
+  if (desc) {
+    desc = desc.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').trim();
+  }
+
   return {
     id: mediaId,
     sourceId: manifest.id,
     type: 'ANIME',
     title: title,
-    description: strField(info, ['description', 'synopsis', 'overview']),
+    description: desc || null,
     posterUrl: extractImageUrl(info, ['poster', 'coverImage', 'cover_image', 'image']),
     backdropUrl: extractImageUrl(info, ['bannerImage', 'banner_image', 'banner', 'backdrop']),
     year: intField(info, ['year', 'seasonYear', 'season_year']),
@@ -1522,11 +1582,29 @@ function getDetails(id, type) {
   };
 }
 
+function getDetails(id, type) {
+  var mediaId = String(id || '').trim();
+  try {
+    var raw = fetchText(SITE_URL + '/anime/' + encodeURIComponent(mediaId) + '/__data.json', SITE_HEADERS_JSON);
+    var merged = decodeSveltekitMerged(raw);
+    var info = (merged && (merged.animeInfo || merged.anime || merged.media)) || merged || {};
+    return buildAnimexDetails(info, merged, mediaId);
+  } catch (_) {
+    var media = fetchAnilistMedia(mediaId);
+    return buildAnimexDetails(media, { media: media }, mediaId);
+  }
+}
+
 function getEpisodes(id, season) {
   var mediaId = String(id || '').trim();
-  var raw = fetchText(SITE_URL + '/anime/' + encodeURIComponent(mediaId) + '/__data.json', SITE_HEADERS_JSON);
-  var merged = decodeSveltekitMerged(raw);
-  return parseAnimexEpisodes(merged, mediaId);
+  try {
+    var raw = fetchText(SITE_URL + '/anime/' + encodeURIComponent(mediaId) + '/__data.json', SITE_HEADERS_JSON);
+    var merged = decodeSveltekitMerged(raw);
+    return parseAnimexEpisodes(merged, mediaId);
+  } catch (_) {
+    var media = fetchAnilistMedia(mediaId);
+    return parseAnimexEpisodes({ media: media }, mediaId);
+  }
 }
 
 function buildAnimexWatchSlug(merged, fallbackId) {
@@ -1562,13 +1640,18 @@ function extractAnimexPlayerUrl(merged) {
 function getStreams(id, type, season, episode) {
   var mediaId = String(id || '').trim();
   var epNum = Math.max(1, Number(episode) || 1);
-  var detailsRaw = fetchText(SITE_URL + '/anime/' + encodeURIComponent(mediaId) + '/__data.json', SITE_HEADERS_JSON);
-  var detailsMerged = decodeSveltekitMerged(detailsRaw);
-  var watchSlug = buildAnimexWatchSlug(detailsMerged, mediaId);
+  var merged;
+  try {
+    var detailsRaw = fetchText(SITE_URL + '/anime/' + encodeURIComponent(mediaId) + '/__data.json', SITE_HEADERS_JSON);
+    var detailsMerged = decodeSveltekitMerged(detailsRaw);
+    var watchSlug = buildAnimexWatchSlug(detailsMerged, mediaId);
 
-  var watchUrl = SITE_URL + '/watch/' + encodeURIComponent(watchSlug) + '-episode-' + epNum + '/__data.json?x-sveltekit-invalidated=01';
-  var raw = fetchText(watchUrl, SITE_HEADERS_JSON);
-  var merged = decodeSveltekitNdjson(raw);
+    var watchUrl = SITE_URL + '/watch/' + encodeURIComponent(watchSlug) + '-episode-' + epNum + '/__data.json?x-sveltekit-invalidated=01';
+    var raw = fetchText(watchUrl, SITE_HEADERS_JSON);
+    merged = decodeSveltekitNdjson(raw);
+  } catch (_) {
+    throw new Error('AnimeX origin (animex.one) is currently unreachable — use Switch Source (ReAnime / CNO / TRAnimeİzle) to watch.');
+  }
   var embedUrl = extractAnimexPlayerUrl(merged);
   if (!embedUrl) throw new Error('Missing AnimeX FlixCloud embed URL');
 

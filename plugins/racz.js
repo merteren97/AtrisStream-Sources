@@ -11,7 +11,7 @@ var manifest = {
     "tr",
     "en"
   ],
-  "version": "1.0.0"
+  "version": "1.0.1"
 };
 
 var TMDB_BASE = 'https://db.wecollege.net/3';
@@ -25,7 +25,8 @@ var SERVERS = ['miami', 'boise', 'seattle', 'phoenix', 'nashville', 'chicago', '
 var RACZ_HEADERS = JSON.stringify({
   'Referer': 'https://www.racz.to/',
   'Origin': 'https://www.racz.to',
-  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  'Accept-Language': 'en-US,en;q=0.9'
 });
 
 var SHA256_K = [
@@ -499,7 +500,7 @@ function getAnimeStreams(id, parsed, episode) {
     '&episodeId=' + encodeURIComponent(String(target.id)) + '&dub=false';
   var res = fetchJson(srcUrl, RACZ_HEADERS);
   var mediaSources = res.mediaSources || {};
-  var headers = { 'Referer': 'https://www.racz.to/', 'Origin': 'https://www.racz.to' };
+  var headers = { 'Referer': 'https://www.racz.to/', 'Origin': 'https://www.racz.to', 'Accept-Language': 'en-US,en;q=0.9' };
 
   var streams = (mediaSources.sources || []).map(function (s) {
     if (!s || !s.url) return null;
@@ -536,7 +537,7 @@ function getStreams(id, type, season, episode) {
   var mediaType = parsed.type === 'TV' ? 'tv' : 'movie';
   var sNum = parsed.type === 'TV' ? Math.max(1, Number(season) || 1) : 1;
   var eNum = parsed.type === 'TV' ? Math.max(1, Number(episode) || 1) : 1;
-  var headers = { 'Referer': 'https://www.racz.to/', 'Origin': 'https://www.racz.to' };
+  var headers = { 'Referer': 'https://www.racz.to/', 'Origin': 'https://www.racz.to', 'Accept-Language': 'en-US,en;q=0.9' };
 
   var streams = [];
   var subtitles = [];

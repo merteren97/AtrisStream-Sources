@@ -17,14 +17,14 @@
         "tr",
         "en"
       ],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Turkish & English movies, TV series, and anime with native HLS/MP4 playback and subtitles.",
       "driverType": "JS_PLUGIN",
       "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/racz.js",
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.1.3",
-      "sha256": "10789cff2a2604b6f0bfc3c7d6cd023278228ae32dd66e87003c80fec025f91b"
+      "sha256": "e7574c8b2156f1171f9f1a58014946b96d18888a18d6429b3f37b62a5c36c86e"
     },
     {
       "id": "cno",
@@ -93,14 +93,14 @@
         "tr",
         "en"
       ],
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Turkish & English movies, TV series, and anime with native HLS/MP4 playback and subtitles via Movy.sx.",
       "driverType": "JS_PLUGIN",
       "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/movy.js",
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
-      "sha256": "5c026260c1d65d01a3db72bc26d8f9ece47aa9894712d7f858209df40f929b81"
+      "sha256": "59a51f2ae1ba2750e0d5ef7b41f41c7aa7c970ba10bd2d9d8d32ea780559d94e"
     },
     {
       "id": "reanime",
@@ -131,14 +131,14 @@
         "en",
         "ja"
       ],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "English & Japanese anime with native FlixCloud HLS playback and subtitles via AnimeX.",
       "driverType": "JS_PLUGIN",
       "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/animex.js",
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
-      "sha256": "e7080da62fe2d4880fb048b153fc8fdfbafc2ae2a8b28c62b66c577b6062009b"
+      "sha256": "abf51a58a0c9421bddcaa1458570ddf3cf52ea9e8e6071155947a844092aa2a1"
     }
   ]
 }

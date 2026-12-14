@@ -11,7 +11,7 @@ var manifest = {
     "tr",
     "en"
   ],
-  "version": "1.0.1",
+  "version": "1.0.2",
   "browsePresets": [
     {
       "id": "popular",
@@ -85,13 +85,15 @@ var USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (
 
 var SITE_HEADERS_JSON = JSON.stringify({
   'User-Agent': USER_AGENT,
-  'Referer': SITE_ORIGIN + '/'
+  'Referer': SITE_ORIGIN + '/',
+  'Accept-Language': 'en-US,en;q=0.9'
 });
 
 var STREAM_HEADERS = {
   'Origin': SITE_ORIGIN,
   'Referer': SITE_ORIGIN + '/',
-  'User-Agent': USER_AGENT
+  'User-Agent': USER_AGENT,
+  'Accept-Language': 'en-US,en;q=0.9'
 };
 var STREAM_HEADERS_JSON = JSON.stringify(STREAM_HEADERS);
 
