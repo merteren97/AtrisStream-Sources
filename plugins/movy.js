@@ -11,7 +11,7 @@ var manifest = {
     "tr",
     "en"
   ],
-  "version": "1.0.2",
+  "version": "1.0.3",
   "browsePresets": [
     {
       "id": "popular",
@@ -765,9 +765,10 @@ function parseSubtitlesArray(arr, isExternal) {
     var el = arr[i];
     var url = jsonStr(el, 'url');
     if (!url) continue;
+    var lower = url.toLowerCase();
+    if (lower.indexOf('sub.ourmovie.net') >= 0) continue;
     var lang = jsonStr(el, 'lang') || jsonStr(el, 'language') || 'en';
     var label = jsonStr(el, 'display') || jsonStr(el, 'label') || jsonStr(el, 'language') || lang.toUpperCase();
-    var lower = url.toLowerCase();
     var fmt = jsonStr(el, 'format');
     var format = 'VTT';
     if (fmt && fmt.toLowerCase() === 'srt' || lower.indexOf('.srt') >= 0) format = 'SRT';

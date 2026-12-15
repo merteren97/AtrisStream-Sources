@@ -17,14 +17,14 @@
         "tr",
         "en"
       ],
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Turkish & English movies, TV series, and anime with native HLS/MP4 playback and subtitles.",
       "driverType": "JS_PLUGIN",
       "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/racz.js",
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.1.3",
-      "sha256": "e7574c8b2156f1171f9f1a58014946b96d18888a18d6429b3f37b62a5c36c86e"
+      "sha256": "0ff4118972408795fc8ec20f6933fbee0b5ed5a0eb5a29ccce69b89abb7e8fc1"
     },
     {
       "id": "cno",
@@ -93,14 +93,14 @@
         "tr",
         "en"
       ],
-      "version": "1.0.2",
+      "version": "1.0.3",
       "description": "Turkish & English movies, TV series, and anime with native HLS/MP4 playback and subtitles via Movy.sx.",
       "driverType": "JS_PLUGIN",
       "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/movy.js",
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
-      "sha256": "59a51f2ae1ba2750e0d5ef7b41f41c7aa7c970ba10bd2d9d8d32ea780559d94e"
+      "sha256": "0dfb69cb0bc6252c9997771f5580ea81793643bba392a69fca214894df188405"
     },
     {
       "id": "reanime",

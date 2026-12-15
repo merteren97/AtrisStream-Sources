@@ -11,7 +11,7 @@ var manifest = {
     "tr",
     "en"
   ],
-  "version": "1.0.1"
+  "version": "1.0.2"
 };
 
 var TMDB_BASE = 'https://db.wecollege.net/3';
@@ -461,19 +461,28 @@ function decryptMvm1(encStr, seed, mediaId) {
   return utf8BytesToString(bytes, 4);
 }
 
-function mapSubtitleTrack(sub) {
+function mapSubtitleTrack(sub, defaultHeaders, isExternal) {
   if (!sub || !sub.url) return null;
+  var url = String(sub.url).trim();
+  if (!url) return null;
+  if (url.toLowerCase().indexOf('sub.ourmovie.net') >= 0) return null;
   var fmt = String(sub.format || '').toUpperCase();
-  if (fmt !== 'VTT' && fmt !== 'SRT') {
-    fmt = sub.url.indexOf('.vtt') >= 0 ? 'VTT' : 'SRT';
+  if (fmt !== 'VTT' && fmt !== 'SRT' && fmt !== 'ASS') {
+    if (url.toLowerCase().indexOf('.ass') >= 0 || url.toLowerCase().indexOf('.ssa') >= 0) {
+      fmt = 'ASS';
+    } else if (url.toLowerCase().indexOf('.vtt') >= 0) {
+      fmt = 'VTT';
+    } else {
+      fmt = 'SRT';
+    }
   }
   return {
-    url: sub.url,
+    url: url,
     language: sub.language || sub.lang || 'en',
     label: sub.display || sub.label || sub.language || 'Subtitle',
     format: fmt,
-    headers: {},
-    isExternal: true
+    headers: defaultHeaders || {},
+    isExternal: Boolean(isExternal)
   };
 }
 
@@ -514,7 +523,9 @@ function getAnimeStreams(id, parsed, episode) {
     };
   }).filter(Boolean);
 
-  var subtitles = (mediaSources.subtitles || []).map(mapSubtitleTrack).filter(Boolean);
+  var subtitles = (mediaSources.subtitles || []).map(function (s) {
+    return mapSubtitleTrack(s, headers, false);
+  }).filter(Boolean);
   return { streams: streams, subtitles: subtitles };
 }
 
@@ -579,7 +590,7 @@ function getStreams(id, type, season, episode) {
       }
       if (Array.isArray(decoded.subtitles)) {
         for (var k = 0; k < decoded.subtitles.length; k++) {
-          var track = mapSubtitleTrack(decoded.subtitles[k]);
+          var track = mapSubtitleTrack(decoded.subtitles[k], headers, false);
           if (track) subtitles.push(track);
         }
       }
@@ -598,7 +609,7 @@ function getStreams(id, type, season, episode) {
           return a.language === 'tr' ? -1 : 1;
         });
         for (var m = 0; m < prioritized.length && m < 10; m++) {
-          var extTrack = mapSubtitleTrack(prioritized[m]);
+          var extTrack = mapSubtitleTrack(prioritized[m], {}, true);
           if (extTrack) subtitles.push(extTrack);
         }
       }
