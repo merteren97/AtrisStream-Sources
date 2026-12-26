@@ -140,7 +140,7 @@ test('repo.json satisfies every rule in schemas/repo.schema.json and sha256 inte
     assertHttpsUri(index.homepage, 'repo.homepage');
   }
   assert.ok(Array.isArray(index.sources));
-  assert.equal(index.sources.length, 7);
+  assert.equal(index.sources.length, 8);
 
   const ids = new Set();
   const files = new Set();
@@ -1305,6 +1305,194 @@ test('animex.js pure-JS TinyWasmVm + NDJSON + AniList GraphQL + subtitle extract
   assert.equal(streams.subtitles.length, 2);
   assert.equal(streams.subtitles[0].url, 'https://flixcloud.cc/tracks/en.vtt');
   assert.equal(streams.subtitles[1].url, 'https://cdn.flixcloud.cc/tracks/es.srt');
+});
+
+test('vumeto.js mock E2E contract for Movie, TV, directUrl priority, /media/ filtering, and error handling', () => {
+  const script = read('plugins/vumeto.js');
+  let mode = 'ok';
+  const requestedUrls = [];
+
+  const context = vm.createContext({
+    httpGet(url, headersJson) {
+      requestedUrls.push({ url, headers: headersJson ? JSON.parse(headersJson) : {} });
+      if (mode === 'empty') return '   ';
+      if (mode === 'throw') throw new Error('Simulated network failure');
+
+      if (url === 'https://vumeto.live/api/home') {
+        return JSON.stringify({
+          items: [
+            { id: 27205, kind: 'movies', type: 'movie', title: 'Inception', year: '2010', rating: 8.37, poster: 'https://image.tmdb.org/t/p/w500/p.jpg' },
+            { id: 1396, kind: 'series', type: 'tv', title: 'Breaking Bad', year: '2008', rating: 8.96, poster: 'https://image.tmdb.org/t/p/w500/bb.jpg' },
+            { id: 85937, kind: 'anime', type: 'tv', title: 'Demon Slayer', year: '2019', rating: 8.6, poster: 'https://image.tmdb.org/t/p/w500/ds.jpg' }
+          ]
+        });
+      }
+      if (url === 'https://vumeto.live/api/trending?type=movie&window=week') {
+        return JSON.stringify({
+          items: [{ id: 27205, kind: 'movies', type: 'movie', title: 'Inception', year: '2010', rating: 8.37, poster: 'https://image.tmdb.org/t/p/w500/p.jpg' }]
+        });
+      }
+      if (url.startsWith('https://vumeto.live/api/search?q=inception')) {
+        return JSON.stringify({
+          items: [{ id: 27205, kind: 'movies', type: 'movie', title: 'Inception', year: '2010', rating: 8.37, poster: 'https://image.tmdb.org/t/p/w500/p.jpg' }]
+        });
+      }
+      if (url === 'https://vumeto.live/api/title?id=27205&type=movie') {
+        return JSON.stringify({
+          item: {
+            id: 27205,
+            type: 'movie',
+            title: 'Inception',
+            originalTitle: 'Inception',
+            overview: 'Dream heist',
+            year: '2010',
+            rating: 8.37,
+            poster: 'https://image.tmdb.org/t/p/w500/p.jpg',
+            backdrop: 'https://image.tmdb.org/t/p/original/b.jpg',
+            genres: ['Action', 'Sci-Fi'],
+            runtime: 148,
+            cast: [{ name: 'Leonardo DiCaprio' }]
+          }
+        });
+      }
+      if (url === 'https://vumeto.live/api/title?id=1396&type=tv') {
+        return JSON.stringify({
+          item: {
+            id: 1396,
+            type: 'tv',
+            title: 'Breaking Bad',
+            overview: 'Chemistry teacher',
+            year: '2008',
+            rating: 8.96,
+            poster: 'https://image.tmdb.org/t/p/w500/bb.jpg',
+            backdrop: 'https://image.tmdb.org/t/p/original/bbb.jpg',
+            genres: ['Drama'],
+            seasons: [{ number: 1, name: 'Season 1', count: 7 }]
+          }
+        });
+      }
+      if (url === 'https://vumeto.live/api/season?id=1396&season=1') {
+        return JSON.stringify({
+          episodes: [{ number: 1, title: 'Pilot', overview: 'First ep', image: 'https://image.tmdb.org/t/p/w300/e1.jpg', runtime: 59, airDate: '2008-01-20' }]
+        });
+      }
+      if (url === 'https://player.vumeto.live/embed/movie/27205') {
+        return '<html><head><meta name="vumeto-session" content="tok-movie-1" data-providers="stream-library,uwu,streamm4u,aniembed"></head></html>';
+      }
+      if (url === 'https://player.vumeto.live/embed/tv/1396/1/1') {
+        return '<html><head><meta name="vumeto-session" content="tok-tv-1" data-providers="stream-library,uwu"></head></html>';
+      }
+      if (url === 'https://player.vumeto.live/_player/resolve?type=movie&id=27205&provider=stream-library') {
+        return JSON.stringify({
+          providers: [{ id: 'stream-library', name: 'Astra' }],
+          sources: [{
+            url: 'https://media.vumeto.live/movies/4s/tmdb-27205/index.m3u8',
+            quality: '1600p',
+            type: 'application/x-mpegurl',
+            provider: 'stream-library',
+            subtitles: [
+              { url: 'https://subs.example.com/en.vtt', lang: 'en', label: 'English' },
+              { url: '/media/proxied-sub/stream.vtt', lang: 'fr', label: 'French' },
+              { url: 'https://player.vumeto.live/media/blocked/sub.vtt', lang: 'es', label: 'Spanish' }
+            ]
+          }]
+        });
+      }
+      if (url === 'https://player.vumeto.live/_player/resolve?type=movie&id=27205&provider=uwu') {
+        return JSON.stringify({
+          providers: [{ id: 'uwu', name: 'Kumo' }],
+          sources: [{
+            directUrl: 'https://img1.mlcoxn.com/hls_mps/210544560/720/index_384.m3u8',
+            url: '/media/_6z56/index.m3u8',
+            quality: '720p',
+            type: 'application/x-mpegurl',
+            provider: 'uwu',
+            preferredAudioLang: 'en',
+            subtitles: [{ url: '/media/proxied/stream.mp4', lang: 'en', label: 'English' }]
+          }]
+        });
+      }
+      if (url === 'https://player.vumeto.live/_player/resolve?type=movie&id=27205&provider=streamm4u') {
+        return JSON.stringify({
+          providers: [{ id: 'streamm4u', name: 'Flux' }],
+          sources: [
+            { url: '/media/abc/stream.mp4', type: 'video/mp4', quality: 'Auto', provider: 'streamm4u', subtitles: [] },
+            { url: 'https://player.vumeto.live/media/def/stream.mp4', type: 'video/mp4', quality: 'Auto', provider: 'streamm4u', subtitles: [] }
+          ]
+        });
+      }
+      if (url === 'https://player.vumeto.live/_player/resolve?type=tv&id=1396&season=1&episode=1&provider=stream-library') {
+        return JSON.stringify({
+          providers: [{ id: 'stream-library', name: 'Astra' }],
+          sources: [{
+            url: 'https://media.vumeto.live/tv_shows/4s/1396/ep_01/master.m3u8',
+            quality: 'auto',
+            type: 'application/x-mpegurl',
+            provider: 'stream-library',
+            subtitles: []
+          }]
+        });
+      }
+      if (url === 'https://player.vumeto.live/_player/resolve?type=tv&id=1396&season=1&episode=1&provider=uwu') {
+        return JSON.stringify({
+          providers: [{ id: 'uwu', name: 'Kumo' }],
+          sources: [{ url: '/media/tv-proxied/index.m3u8', type: 'application/x-mpegurl', quality: '720p', provider: 'uwu', subtitles: [] }]
+        });
+      }
+      throw new Error('Unexpected URL in mock: ' + url);
+    },
+    httpPost() { return '{}'; }
+  });
+
+  vm.runInContext(script, context, { timeout: 2000 });
+
+  mode = 'empty';
+  assert.throws(() => context.getHome(), /Empty|invalid/i);
+
+  mode = 'ok';
+  const home = context.getHome();
+  assert.equal(home.length, 3);
+  assert.equal(home[0].items[0].id, 'movie:27205');
+  assert.equal(home[1].items[0].id, 'tv:1396');
+  assert.equal(home[2].items[0].type, 'TV');
+
+  const browsed = context.browse('MOVIE', 1);
+  assert.equal(browsed.items.length, 1);
+  assert.equal(browsed.hasNextPage, false);
+  assert.equal(context.browse('MOVIE', 2).items.length, 0);
+
+  const searched = context.search('inception', 1);
+  assert.equal(searched.items.length, 1);
+  assert.equal(searched.items[0].id, 'movie:27205');
+
+  const mDetails = context.getDetails('movie:27205', 'MOVIE');
+  assert.equal(mDetails.title, 'Inception');
+  assert.equal(mDetails.runtimeMinutes, 148);
+  assert.deepEqual(JSON.parse(JSON.stringify(mDetails.cast)), ['Leonardo DiCaprio']);
+
+  const mStreams = context.getStreams('movie:27205', 'MOVIE', null, null);
+  assert.equal(mStreams.streams.length, 2);
+  assert.equal(mStreams.streams[0].url, 'https://media.vumeto.live/movies/4s/tmdb-27205/index.m3u8');
+  assert.equal(mStreams.streams[0].serverName, 'Astra');
+  assert.equal(mStreams.streams[0].headers.Referer, 'https://player.vumeto.live/');
+  assert.equal(mStreams.streams[1].url, 'https://img1.mlcoxn.com/hls_mps/210544560/720/index_384.m3u8');
+  assert.equal(mStreams.streams[1].serverName, 'Kumo');
+  assert.equal(mStreams.streams[1].audioLang, 'en');
+  assert.equal(mStreams.subtitles.length, 1);
+  assert.equal(mStreams.subtitles[0].url, 'https://subs.example.com/en.vtt');
+  assert.ok(!requestedUrls.some(r => r.url.includes('provider=aniembed')), 'aniembed must be skipped');
+
+  const tvDetails = context.getDetails('tv:1396', 'TV');
+  assert.equal(tvDetails.seasons.length, 1);
+  const tvEps = context.getEpisodes('tv:1396', 1);
+  assert.equal(tvEps.length, 1);
+  assert.equal(tvEps[0].episodeNumber, 1);
+  const tvStreams = context.getStreams('tv:1396', 'TV', 1, 1);
+  assert.equal(tvStreams.streams.length, 1);
+  assert.equal(tvStreams.streams[0].url, 'https://media.vumeto.live/tv_shows/4s/1396/ep_01/master.m3u8');
+
+  mode = 'throw';
+  assert.throws(() => context.getDetails('movie:999', 'MOVIE'), /Simulated network failure/);
 });
 
 test('build-plugins.cjs --check passes with zero drift', () => {

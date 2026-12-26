@@ -1,6 +1,6 @@
 {
   "description": "Integration review and playback status for sources in AtrisStream Sources.",
-  "lastReviewed": "2026-12-14",
+  "lastReviewed": "2026-12-26",
   "candidates": [
     {
       "id": "racz",
@@ -123,6 +123,22 @@
       ],
       "notes": "Native FlixCloud HLS anime streaming via animex.one SvelteKit payload + TinyWasmVm decryption, with AniList GraphQL fallback for home, browse, search, details, and episodes.",
       "reviewMethod": "Live AniList GraphQL fallback and QuickJS contract verification",
+      "playbackReview": "native-hls-confirmed",
+      "apiLinkObserved": true
+    },
+    {
+      "id": "vumeto",
+      "name": "Vumeto",
+      "baseUrl": "https://vumeto.live",
+      "status": "verified",
+      "homepageReview": "accessible",
+      "apiReview": "verified",
+      "observedTypes": [
+        "MOVIE",
+        "TV"
+      ],
+      "notes": "Native HLS movie and TV streaming via vumeto.live metadata APIs and player.vumeto.live session-gated /_player/resolve (direct HLS URLs from stream-library and uwu directUrl; proxied /media/ URLs and aniembed excluded).",
+      "reviewMethod": "Live API, player session resolution, and HLS playlist verification on Desktop and QuickJS contracts",
       "playbackReview": "native-hls-confirmed",
       "apiLinkObserved": true
     }

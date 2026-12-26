@@ -139,6 +139,25 @@
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
       "sha256": "71083cd9323c80a4b30c403638ab6dee335008498f9a20a21b5d14606d9cd3c5"
+    },
+    {
+      "id": "vumeto",
+      "name": "Vumeto",
+      "supportedTypes": [
+        "MOVIE",
+        "TV"
+      ],
+      "languages": [
+        "en"
+      ],
+      "version": "1.0.0",
+      "description": "English movies and TV series with native HLS playback via Vumeto.",
+      "driverType": "JS_PLUGIN",
+      "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/vumeto.js",
+      "status": "stable",
+      "playbackMode": "native",
+      "minAppVersion": "0.2.5",
+      "sha256": "a1f5b88b3da56f1a29fc0e237ef4f802b50e23940706cfb252059db5cc1ed7c6"
     }
   ]
 }

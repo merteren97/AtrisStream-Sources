@@ -57,6 +57,13 @@ const providers = [
     status: 'stable',
     playbackMode: 'native',
     minAppVersion: '0.2.5'
+  },
+  {
+    id: 'vumeto',
+    description: 'English movies and TV series with native HLS playback via Vumeto.',
+    status: 'stable',
+    playbackMode: 'native',
+    minAppVersion: '0.2.5'
   }
 ];
 
