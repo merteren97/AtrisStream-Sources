@@ -11,7 +11,7 @@ var manifest = {
     "tr",
     "en"
   ],
-  "version": "1.0.2"
+  "version": "1.0.3"
 };
 
 var TMDB_BASE = 'https://db.wecollege.net/3';
@@ -20,7 +20,8 @@ var TMDB_BACKDROP = 'https://image.tmdb.org/t/p/w1280';
 var ANIME_API = 'https://anime.vidy.st/api';
 var STREAM_API = 'https://api.wecollege.net';
 var SUBTITLE_API = 'https://subtitles.vidy.st';
-var SERVERS = ['miami', 'boise', 'seattle', 'phoenix', 'nashville', 'chicago', 'vegas', 'dallas'];
+var SERVERS = ['miami', 'boise', 'seattle', 'phoenix', 'nashville', 'chicago', 'vegas'];
+var MAX_SERVER_ATTEMPTS = 4;
 
 var RACZ_HEADERS = JSON.stringify({
   'Referer': 'https://www.racz.to/',
@@ -523,10 +524,28 @@ function getAnimeStreams(id, parsed, episode) {
     };
   }).filter(Boolean);
 
+  // Deprioritize hosts frequently returning HTTP 403 so players hit a working stream first
+  var KNOWN_403_ANIME_SERVERS = /^(vidstream-2|hd-2)$/i;
+  streams.sort(function (a, b) {
+    var aBad = KNOWN_403_ANIME_SERVERS.test(String(a.serverName || '').trim()) ? 1 : 0;
+    var bBad = KNOWN_403_ANIME_SERVERS.test(String(b.serverName || '').trim()) ? 1 : 0;
+    return aBad - bBad;
+  });
+
   var subtitles = (mediaSources.subtitles || []).map(function (s) {
     return mapSubtitleTrack(s, headers, false);
   }).filter(Boolean);
   return { streams: streams, subtitles: subtitles };
+}
+
+function qualityPriority(q) {
+  var s = String(q || '').toLowerCase();
+  if (s.indexOf('1080') >= 0) return 1;
+  if (s.indexOf('720') >= 0) return 2;
+  if (s === 'auto' || !s) return 3;
+  if (s.indexOf('480') >= 0) return 4;
+  if (s.indexOf('2160') >= 0 || s.indexOf('4k') >= 0) return 5;
+  return 6;
 }
 
 function getStreams(id, type, season, episode) {
@@ -553,8 +572,10 @@ function getStreams(id, type, season, episode) {
   var streams = [];
   var subtitles = [];
   var seenUrls = {};
+  var seenSubUrls = {};
+  var maxAttempts = Math.min(SERVERS.length, MAX_SERVER_ATTEMPTS);
 
-  for (var i = 0; i < SERVERS.length; i++) {
+  for (var i = 0; i < maxAttempts; i++) {
     if (streams.length >= 3) break;
     var server = SERVERS[i];
     try {
@@ -591,11 +612,19 @@ function getStreams(id, type, season, episode) {
       if (Array.isArray(decoded.subtitles)) {
         for (var k = 0; k < decoded.subtitles.length; k++) {
           var track = mapSubtitleTrack(decoded.subtitles[k], headers, false);
-          if (track) subtitles.push(track);
+          if (track && !seenSubUrls[track.url]) {
+            seenSubUrls[track.url] = true;
+            subtitles.push(track);
+          }
         }
       }
     } catch (_) {}
   }
+
+  // Prefer 1080p/720p over 2160p on initial auto-pick while keeping 2160p selectable
+  streams.sort(function (a, b) {
+    return qualityPriority(a.quality) - qualityPriority(b.quality);
+  });
 
   if (info.imdbId) {
     try {
@@ -610,7 +639,10 @@ function getStreams(id, type, season, episode) {
         });
         for (var m = 0; m < prioritized.length && m < 10; m++) {
           var extTrack = mapSubtitleTrack(prioritized[m], {}, true);
-          if (extTrack) subtitles.push(extTrack);
+          if (extTrack && !seenSubUrls[extTrack.url]) {
+            seenSubUrls[extTrack.url] = true;
+            subtitles.push(extTrack);
+          }
         }
       }
     } catch (_) {}

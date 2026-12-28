@@ -140,7 +140,7 @@ test('repo.json satisfies every rule in schemas/repo.schema.json and sha256 inte
     assertHttpsUri(index.homepage, 'repo.homepage');
   }
   assert.ok(Array.isArray(index.sources));
-  assert.equal(index.sources.length, 8);
+  assert.equal(index.sources.length, 9);
 
   const ids = new Set();
   const files = new Set();
@@ -757,10 +757,10 @@ test('hdfull720pizle.js QuickJS VM contract, AES-256-CBC decryption, browse/sear
   const cardHtml = (slug, title, year, poster) => `
     <div class="listmovie"><div class="movie-box">
       <div class="film-yil">${year}</div>
-      <div class="poster"><div class="img"><a href="https://hdfull720pizle.com/filmlers/${slug}/">
+      <div class="poster"><div class="img"><a href="https://hd720pizle.com/hd/${slug}/">
         <img data-src="${poster}" alt="${title}" />
       </a></div></div>
-      <div class="bolum-alt"><div class="film-ismi"><a href="https://hdfull720pizle.com/filmlers/${slug}/">${title}</a></div></div>
+      <div class="bolum-alt"><div class="film-ismi"><a href="https://hd720pizle.com/hd/${slug}/">${title}</a></div></div>
     </div></div>`;
 
   const context = vm.createContext({
@@ -769,42 +769,42 @@ test('hdfull720pizle.js QuickJS VM contract, AES-256-CBC decryption, browse/sear
       if (mode === 'empty') return '';
       if (mode === 'throw') throw new Error('Simulated network failure');
 
-      if (url === 'https://hdfull720pizle.com/') {
+      if (url === 'https://hd720pizle.com/') {
         return `
           ${cardHtml('featured-izle', 'Featured Film (2026)', 2026, '/wp-content/uploads/feat.jpg')}
           <div id="listehizala">
-            ${cardHtml('odyssey-izle-s', 'Odyssey &#8211; 2026', 2026, 'https://hdfull720pizle.com/wp-content/uploads/odyssey.jpg')}
-            ${cardHtml('gassal-4-sezon-izle', 'Gassal 4.Sezon', 2026, 'https://hdfull720pizle.com/wp-content/uploads/gassal.webp')}
+            ${cardHtml('odyssey-izle-s', 'Odyssey &#8211; 2026', 2026, 'https://hd720pizle.com/wp-content/uploads/odyssey.jpg')}
+            ${cardHtml('gassal-4-sezon-izle', 'Gassal 4.Sezon', 2026, 'https://hd720pizle.com/wp-content/uploads/gassal.webp')}
           </div>
-          <div class="sayfalama"><strong class="on">1</strong><a href="https://hdfull720pizle.com/page/2/">2</a></div>
+          <div class="sayfalama"><strong class="on">1</strong><a href="https://hd720pizle.com/page/2/">2</a></div>
           <div id="contentx">${cardHtml('sidebar-extra', 'Sidebar Card', 2020, '/s.jpg')}</div>`;
       }
-      if (url === 'https://hdfull720pizle.com/kategori/dizi/') {
-        return `<div id="listehizala">${cardHtml('gassal-4-sezon-izle', 'Gassal 4.Sezon', 2026, 'https://hdfull720pizle.com/wp-content/uploads/gassal.webp')}</div>
-          <div class="sayfalama"><strong class="on">1</strong><a href="https://hdfull720pizle.com/kategori/dizi/page/2/">2</a></div>`;
+      if (url === 'https://hd720pizle.com/kategori/dizi/') {
+        return `<div id="listehizala">${cardHtml('gassal-4-sezon-izle', 'Gassal 4.Sezon', 2026, 'https://hd720pizle.com/wp-content/uploads/gassal.webp')}</div>
+          <div class="sayfalama"><strong class="on">1</strong><a href="https://hd720pizle.com/kategori/dizi/page/2/">2</a></div>`;
       }
       if (url.includes('/kategori/vahsi-bati/') || url.includes('/yil/2025/') || url.includes('/imdb-en-iyiler/') || url.includes('/turkce-dublaj-filmler/') || url.includes('/turkce-altyazili-filmler/') || url.includes('/yerli-filmler/')) {
-        return `<div id="listehizala">${cardHtml('odyssey-izle-s', 'Odyssey (2026)', 2026, 'https://hdfull720pizle.com/wp-content/uploads/odyssey.jpg')}</div><div class="sayfalama"><strong class="on">1</strong></div>`;
+        return `<div id="listehizala">${cardHtml('odyssey-izle-s', 'Odyssey (2026)', 2026, 'https://hd720pizle.com/wp-content/uploads/odyssey.jpg')}</div><div class="sayfalama"><strong class="on">1</strong></div>`;
       }
-      if (url === 'https://hdfull720pizle.com/?s=odyssey') {
-        return `<div id="listehizala">${cardHtml('odyssey-izle-s', 'Odyssey (2026)', 2026, 'https://hdfull720pizle.com/wp-content/uploads/odyssey.jpg')}</div><div class="sayfalama"><strong class="on">1</strong><a href="https://hdfull720pizle.com/page/2/?s=odyssey">&raquo;</a></div>`;
+      if (url === 'https://hd720pizle.com/?s=odyssey') {
+        return `<div id="listehizala">${cardHtml('odyssey-izle-s', 'Odyssey (2026)', 2026, 'https://hd720pizle.com/wp-content/uploads/odyssey.jpg')}</div><div class="sayfalama"><strong class="on">1</strong><a href="https://hd720pizle.com/page/2/?s=odyssey">&raquo;</a></div>`;
       }
-      if (url === 'https://hdfull720pizle.com/?s=missing') {
+      if (url === 'https://hd720pizle.com/?s=missing') {
         return '<html><body><h1>Sonuç bulunamadı</h1></body></html>';
       }
-      if (url === 'https://hdfull720pizle.com/filmlers/odyssey-izle-s/') {
+      if (url === 'https://hd720pizle.com/hd/odyssey-izle-s/') {
         return `
           <h1 class="title-border bd-purple">Odyssey (2026)</h1>
           <div class="bolum-ismi">The Odyssey</div>
           <div class="filmplus_sources"><div class="sources">
             <span class="dil current_dil">Türkçe Dublajlı</span>
-            <a href="https://hdfull720pizle.com/filmlers/odyssey-izle-s/2/" class="post-page-numbers"><span class="dil">Türkçe Altyazılı</span></a>
-            <a href="https://hdfull720pizle.com/filmlers/odyssey-izle-s/3/" class="post-page-numbers"><span class="dil">Fragman</span></a>
+            <a href="https://hd720pizle.com/hd/odyssey-izle-s/2/" class="post-page-numbers"><span class="dil">Türkçe Altyazılı</span></a>
+            <a href="https://hd720pizle.com/hd/odyssey-izle-s/3/" class="post-page-numbers"><span class="dil">Fragman</span></a>
           </div></div>
           <div class="filmalani"><div class="video"><div class="video-container">
             <iframe src="https://hotstream.club/embed/dub1"></iframe>
           </div></div></div>
-          <div class="film-afis"><img src="https://hdfull720pizle.com/wp-content/uploads/odyssey.jpg" /></div>
+          <div class="film-afis"><img src="https://hd720pizle.com/wp-content/uploads/odyssey.jpg" /></div>
           <iframe class="trailer-video" src="https://www.youtube.com/embed/trailer123"></iframe>
           <div id="listelements">
             <div class="elements">IMDb: 8,4</div>
@@ -816,22 +816,22 @@ test('hdfull720pizle.js QuickJS VM contract, AES-256-CBC decryption, browse/sear
           <div class="list-item"><span class="infoelements">Yapım Yılı: </span><a href="/yil/2026/">2026</a></div>
           <div class="gallery-item"><a href="https://image.tmdb.org/t/p/original/odyssey-bg.jpg"><img src="x.jpg"/></a></div>`;
       }
-      if (url === 'https://hdfull720pizle.com/filmlers/odyssey-izle-s/2/') {
+      if (url === 'https://hd720pizle.com/hd/odyssey-izle-s/2/') {
         return `<div class="video-container"><iframe src="https://hotstream.club/embed/sub2"></iframe></div>`;
       }
-      if (url === 'https://hdfull720pizle.com/filmlers/gassal-4-sezon-izle/') {
+      if (url === 'https://hd720pizle.com/hd/gassal-4-sezon-izle/') {
         return `
           <h1 class="title-border bd-purple">Gassal 4.Sezon</h1>
           <div class="filmplus_sources"><div class="sources">
             <span class="dil current_dil">1.BÖLÜM</span>
-            <a href="https://hdfull720pizle.com/filmlers/gassal-4-sezon-izle/2/" class="post-page-numbers"><span class="dil">2.BÖLÜM</span></a>
+            <a href="https://hd720pizle.com/hd/gassal-4-sezon-izle/2/" class="post-page-numbers"><span class="dil">2.BÖLÜM</span></a>
           </div></div>
           <div class="video-container"><iframe src="https://hotstream.club/embed/ep1"></iframe></div>
-          <div class="film-afis"><img src="https://hdfull720pizle.com/wp-content/uploads/gassal.webp" /></div>
+          <div class="film-afis"><img src="https://hd720pizle.com/wp-content/uploads/gassal.webp" /></div>
           <div id="listelements"><div class="elements"><a href="/kategori/dizi/">Dizi</a></div></div>
           <div id="film-aciklama">Kara mizah dizisi.</div>`;
       }
-      if (url === 'https://hdfull720pizle.com/filmlers/gassal-4-sezon-izle/2/') {
+      if (url === 'https://hd720pizle.com/hd/gassal-4-sezon-izle/2/') {
         return `<iframe src="https://www.youtube.com/embed/skipme"></iframe><div class="video-container"><iframe src="https://hotstream.club/embed/ep2"></iframe></div>`;
       }
       if (url === 'https://hotstream.club/embed/dub1') {
@@ -873,11 +873,11 @@ test('hdfull720pizle.js QuickJS VM contract, AES-256-CBC decryption, browse/sear
   const western = context.browse('MOVIE', 1, JSON.stringify({genre: 'Vahşi Batı'}));
   assert.equal(western.items.length, 1);
   assert.equal(western.hasNextPage, false);
-  assert.ok(fetchedUrls.includes('https://hdfull720pizle.com/kategori/vahsi-bati/'));
+  assert.ok(fetchedUrls.includes('https://hd720pizle.com/kategori/vahsi-bati/'));
 
   const byYear = context.browse('MOVIE', 2, JSON.stringify({year: 2025}));
   assert.equal(byYear.page, 2);
-  assert.ok(fetchedUrls.includes('https://hdfull720pizle.com/yil/2025/page/2/'));
+  assert.ok(fetchedUrls.includes('https://hd720pizle.com/yil/2025/page/2/'));
 
   const searched = context.search('odyssey', 1);
   assert.equal(searched.items.length, 1);
@@ -1490,6 +1490,180 @@ test('vumeto.js mock E2E contract for Movie, TV, directUrl priority, /media/ fil
   const tvStreams = context.getStreams('tv:1396', 'TV', 1, 1);
   assert.equal(tvStreams.streams.length, 1);
   assert.equal(tvStreams.streams[0].url, 'https://media.vumeto.live/tv_shows/4s/1396/ep_01/master.m3u8');
+
+  mode = 'throw';
+  assert.throws(() => context.getDetails('movie:999', 'MOVIE'), /Simulated network failure/);
+});
+
+test('bingr.js mock E2E contract for Movie, TV, HLS playlist inspection, and error handling', () => {
+  const script = read('plugins/bingr.js');
+  let mode = 'ok';
+  const requestedUrls = [];
+
+  const mockMasterM3u8 = [
+    '#EXTM3U',
+    '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="English",LANGUAGE="en",DEFAULT=YES,AUTOSELECT=YES',
+    '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="Turkish",LANGUAGE="tr",DEFAULT=NO,AUTOSELECT=YES',
+    '#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080,AUDIO="audio"',
+    '1080/index.m3u8',
+    '#EXT-X-STREAM-INF:BANDWIDTH=2500000,RESOLUTION=1280x720,AUDIO="audio"',
+    '720/index.m3u8'
+  ].join('\n');
+
+  const context = vm.createContext({
+    httpGet(url, headersJson) {
+      requestedUrls.push({ url, headers: headersJson ? JSON.parse(headersJson) : {} });
+      if (mode === 'empty') return '   ';
+      if (mode === 'throw') throw new Error('Simulated network failure');
+
+      if (url === 'https://api.bingr.st/api/trending/all?page=1') {
+        return JSON.stringify({
+          results: [
+            { id: 550, type: 'movie', title: 'Fight Club', year: '1999', rating: 8.4, poster: 'https://image.tmdb.org/t/p/w500/fc.jpg' },
+            { id: 1396, type: 'tv', title: 'Breaking Bad', year: '2008', rating: 8.9, poster: '/posters/bb.jpg' },
+            { id: 999, type: 'person', title: 'Ignored Person' }
+          ]
+        });
+      }
+      if (url === 'https://api.bingr.st/api/discover/movie?page=1') {
+        return JSON.stringify({
+          total_pages: 3,
+          results: [{ id: 27205, type: 'movie', title: 'Inception', year: '2010', rating: 8.4, poster: 'https://image.tmdb.org/t/p/w500/inc.jpg' }]
+        });
+      }
+      if (url === 'https://api.bingr.st/api/discover/movie?page=2') {
+        return JSON.stringify({
+          total_pages: 2,
+          results: [{ id: 603, type: 'movie', title: 'The Matrix', year: '1999', rating: 8.7, poster: 'https://image.tmdb.org/t/p/w500/mx.jpg' }]
+        });
+      }
+      if (url === 'https://api.bingr.st/api/discover/tv?page=1') {
+        return JSON.stringify({
+          total_pages: 1,
+          results: [{ id: 1396, type: 'tv', title: 'Breaking Bad', year: '2008', rating: 8.9, poster: 'https://image.tmdb.org/t/p/w500/bb.jpg' }]
+        });
+      }
+      if (url === 'https://api.bingr.st/api/search?q=matrix&page=1') {
+        return JSON.stringify({
+          total_pages: 1,
+          results: [
+            { id: 603, type: 'movie', title: 'The Matrix', year: '1999', rating: 8.7, poster: 'https://image.tmdb.org/t/p/w500/mx.jpg' },
+            { id: 888, type: 'person', title: 'Ignored' }
+          ]
+        });
+      }
+      if (url === 'https://api.bingr.st/api/details/movie/550') {
+        return JSON.stringify({
+          id: 550,
+          title: 'Fight Club',
+          overview: 'Soap and rules',
+          poster: 'https://image.tmdb.org/t/p/w500/fc.jpg',
+          backdrop: 'https://image.tmdb.org/t/p/original/fcb.jpg',
+          year: '1999',
+          rating: 8.4,
+          genres: ['Drama'],
+          runtime: 139,
+          cast: [{ name: 'Brad Pitt' }, { name: 'Edward Norton' }]
+        });
+      }
+      if (url === 'https://api.bingr.st/api/details/tv/1396') {
+        return JSON.stringify({
+          id: 1396,
+          title: 'Breaking Bad',
+          overview: 'Chemistry teacher',
+          poster: 'https://image.tmdb.org/t/p/w500/bb.jpg',
+          backdrop_original: 'https://image.tmdb.org/t/p/original/bbb.jpg',
+          release_date: '2008-01-20',
+          rating: 8.9,
+          genres: ['Drama', 'Crime'],
+          seasons: [{ season: 1, name: 'Season 1', episodes: 7 }]
+        });
+      }
+      if (url === 'https://api.bingr.st/api/episodes/1396/1') {
+        return JSON.stringify({
+          episodes: [
+            { episode: 1, title: 'Pilot', overview: 'First ep', still: '/still/1.jpg', runtime: 58, air_date: '2008-01-20' }
+          ]
+        });
+      }
+      if (url === 'https://bingr.st/watch/movie/550') {
+        return '<html><script>self.__next_f.push([1,"{\\"src\\":\\"https:\\/\\/cdn.bingr.st\\/hls\\/movie\\/550\\/master.m3u8?token=abc\\"}"])</script></html>';
+      }
+      if (url === 'https://bingr.st/watch/tv/1396/1/1') {
+        return '<html><script>var u="https:\\u002f\\u002fcdn.bingr.st\\u002fhls\\u002ftv\\u002f1396\\u002f1\\u002f1\\u002fmaster.m3u8";</script></html>';
+      }
+      if (url === 'https://cdn.bingr.st/hls/movie/550/master.m3u8?token=abc') {
+        return mockMasterM3u8;
+      }
+      if (url === 'https://cdn.bingr.st/hls/tv/1396/1/1/master.m3u8') {
+        return '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1800000,RESOLUTION=1280x720\n720/index.m3u8\n';
+      }
+      throw new Error('Unexpected URL in mock: ' + url);
+    },
+    httpPost() { return '{}'; }
+  });
+
+  vm.runInContext(script, context, { timeout: 2000 });
+
+  mode = 'empty';
+  assert.throws(() => context.getHome(), /Empty|invalid/i);
+
+  mode = 'ok';
+  const home = context.getHome();
+  assert.equal(home.length, 4);
+  assert.equal(home[0].title, 'Trending Movies');
+  assert.equal(home[0].items[0].id, 'movie:550');
+  assert.equal(home[1].title, 'Trending TV Shows');
+  assert.equal(home[1].items[0].id, 'tv:1396');
+  assert.equal(home[1].items[0].posterUrl, 'https://bingr.st/posters/bb.jpg');
+  assert.equal(home[2].title, 'Discover Movies');
+  assert.equal(home[3].title, 'Discover TV Shows');
+
+  const browsed = context.browse('MOVIE', 1);
+  assert.equal(browsed.items.length, 1);
+  assert.equal(browsed.hasNextPage, true);
+  const browsedP2 = context.browse('MOVIE', 2);
+  assert.equal(browsedP2.hasNextPage, false);
+  assert.equal(context.browse('ANIME', 1).items.length, 0);
+
+  const searched = context.search('matrix', 1);
+  assert.equal(searched.items.length, 1);
+  assert.equal(searched.items[0].id, 'movie:603');
+  assert.equal(context.search('   ', 1).items.length, 0);
+
+  const mDetails = context.getDetails('movie:550', 'MOVIE');
+  assert.equal(mDetails.title, 'Fight Club');
+  assert.equal(mDetails.runtimeMinutes, 139);
+  assert.deepEqual(JSON.parse(JSON.stringify(mDetails.cast)), ['Brad Pitt', 'Edward Norton']);
+
+  const mStreams = context.getStreams('movie:550', 'MOVIE', null, null);
+  assert.equal(mStreams.streams.length, 1);
+  assert.equal(mStreams.streams[0].url, 'https://cdn.bingr.st/hls/movie/550/master.m3u8?token=abc');
+  assert.equal(mStreams.streams[0].format, 'HLS');
+  assert.equal(mStreams.streams[0].quality, '1080p');
+  assert.equal(mStreams.streams[0].audioLang, 'en');
+  assert.equal(mStreams.streams[0].serverName, 'Bingr HLS (2 Audio)');
+  assert.equal(mStreams.streams[0].headers.Referer, 'https://bingr.st/');
+  assert.equal(mStreams.streams[0].headers.Origin, 'https://bingr.st');
+  assert.equal(mStreams.subtitles.length, 0);
+
+  const tvDetails = context.getDetails('tv:1396', 'TV');
+  assert.equal(tvDetails.backdropUrl, 'https://image.tmdb.org/t/p/original/bbb.jpg');
+  assert.equal(tvDetails.seasons.length, 1);
+  assert.equal(tvDetails.seasons[0].episodeCount, 7);
+
+  const tvEps = context.getEpisodes('tv:1396', 1);
+  assert.equal(tvEps.length, 1);
+  assert.equal(tvEps[0].episodeNumber, 1);
+  assert.equal(tvEps[0].thumbnailUrl, 'https://bingr.st/still/1.jpg');
+  assert.equal(tvEps[0].isReleased, true);
+
+  const tvStreams = context.getStreams('tv:1396', 'TV', 1, 1);
+  assert.equal(tvStreams.streams.length, 1);
+  assert.equal(tvStreams.streams[0].url, 'https://cdn.bingr.st/hls/tv/1396/1/1/master.m3u8');
+  assert.equal(tvStreams.streams[0].quality, '720p');
+  assert.equal(tvStreams.streams[0].serverName, 'Bingr HLS');
+  assert.ok(requestedUrls.some(r => r.url === 'https://bingr.st/watch/tv/1396/1/1'));
 
   mode = 'throw';
   assert.throws(() => context.getDetails('movie:999', 'MOVIE'), /Simulated network failure/);

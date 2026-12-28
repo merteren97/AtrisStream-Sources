@@ -66,7 +66,7 @@
     {
       "id": "hdfull720pizle",
       "name": "720pizle",
-      "baseUrl": "https://hdfull720pizle.com/",
+      "baseUrl": "https://hd720pizle.com/",
       "status": "verified",
       "homepageReview": "accessible",
       "apiReview": "verified",
@@ -74,7 +74,7 @@
         "MOVIE",
         "TV"
       ],
-      "notes": "Native HLS movie and TV series streaming via hdfull720pizle.com HTML catalog and hotstream.club AES-256-CBC (be-player-config) encrypted streams with external SRT subtitles.",
+      "notes": "Native HLS movie and TV series streaming via hd720pizle.com HTML catalog (migrated from hdfull720pizle.com) and hotstream.club AES-256-CBC (be-player-config) encrypted streams with external SRT subtitles.",
       "reviewMethod": "Live HTML catalog, AES-256-CBC decryption, and HLS stream verification on Desktop and Android TV QuickJS contracts",
       "playbackReview": "native-hls-confirmed",
       "apiLinkObserved": false

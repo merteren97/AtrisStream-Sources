@@ -9,7 +9,7 @@ var manifest = {
   "languages": [
     "en"
   ],
-  "version": "1.0.0"
+  "version": "1.0.1"
 };
 
 var SITE_BASE = 'https://vumeto.live';
@@ -24,7 +24,13 @@ var SITE_HEADERS = JSON.stringify({
 });
 
 var PRIORITY_PROVIDERS = ['stream-library', 'uwu'];
-var SKIP_PROVIDERS = { 'aniembed': true };
+// aniembed returns embed pages; moviebox-0930/vidy-miami hang or 503; streamm4u hangs or returns /media/* 403-only URLs.
+var SKIP_PROVIDERS = {
+  'aniembed': true,
+  'moviebox-0930': true,
+  'streamm4u': true,
+  'vidy-miami': true
+};
 
 function fetchText(url, headersJson) {
   var body = httpGet(url, headersJson || SITE_HEADERS);

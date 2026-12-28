@@ -1,7 +1,7 @@
 var manifest = {
   "id": "hdfull720pizle",
   "name": "720pizle",
-  "baseUrl": "https://hdfull720pizle.com",
+  "baseUrl": "https://hd720pizle.com",
   "supportedTypes": [
     "MOVIE",
     "TV"
@@ -9,7 +9,7 @@ var manifest = {
   "languages": [
     "tr"
   ],
-  "version": "1.0.0",
+  "version": "1.1.0",
   "browsePresets": [
     {
       "id": "recent",
@@ -64,13 +64,13 @@ var manifest = {
 
 var HDF_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 var HDF_HEADERS = JSON.stringify({
-  'Referer': 'https://hdfull720pizle.com/',
-  'Origin': 'https://hdfull720pizle.com',
+  'Referer': 'https://hd720pizle.com/',
+  'Origin': 'https://hd720pizle.com',
   'User-Agent': HDF_USER_AGENT
 });
 var HOTSTREAM_BASE = 'https://hotstream.club';
 var HOTSTREAM_HEADERS = JSON.stringify({
-  'Referer': 'https://hdfull720pizle.com/',
+  'Referer': 'https://hd720pizle.com/',
   'User-Agent': HDF_USER_AGENT
 });
 
@@ -111,7 +111,7 @@ function yearOf(value) {
 function extractSlug(idOrUrl) {
   var raw = String(idOrUrl || '').trim();
   if (!raw) return '';
-  var m = /\/filmlers\/([^\/?#]+)/i.exec(raw);
+  var m = /\/(?:hd|filmlers)\/([^\/?#]+)/i.exec(raw);
   if (m && m[1]) return m[1];
   return raw.replace(/^\/+|\/+$/g, '');
 }
@@ -612,7 +612,7 @@ function dedupeCards(cards) {
 }
 
 function parseCardBlock(chunk, forcedType) {
-  var hrefMatch = /<a[^>]+href=["']([^"']*\/filmlers\/[^"']+)["']/i.exec(chunk);
+  var hrefMatch = /<a[^>]+href=["']([^"']*\/(?:hd|filmlers)\/[^"']+)["']/i.exec(chunk);
   if (!hrefMatch || !hrefMatch[1]) return null;
   var slug = extractSlug(hrefMatch[1]);
   if (!slug) return null;
@@ -824,7 +824,7 @@ function search(query, page) {
 }
 
 function parseSourcesParts(html, slug) {
-  var baseUrl = manifest.baseUrl + '/filmlers/' + slug + '/';
+  var baseUrl = manifest.baseUrl + '/hd/' + slug + '/';
   var parts = [];
   var srcIdx = html.indexOf('filmplus_sources');
   if (srcIdx < 0) {
@@ -877,7 +877,7 @@ function loadPageDetails(id, hintType) {
   if (!slug) throw new Error('Missing media slug');
   if (detailsCache[slug]) return detailsCache[slug];
 
-  var pageUrl = manifest.baseUrl + '/filmlers/' + slug + '/';
+  var pageUrl = manifest.baseUrl + '/hd/' + slug + '/';
   var html = fetchText(pageUrl);
 
   var title = '';

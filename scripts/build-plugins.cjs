@@ -64,6 +64,13 @@ const providers = [
     status: 'stable',
     playbackMode: 'native',
     minAppVersion: '0.2.5'
+  },
+  {
+    id: 'bingr',
+    description: 'English & Turkish movies and TV series with native multi-audio HLS playback via Bingr.',
+    status: 'stable',
+    playbackMode: 'native',
+    minAppVersion: '0.2.5'
   }
 ];
 

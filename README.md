@@ -7,7 +7,7 @@
 [![Validate sources](https://github.com/merteren97/AtrisStream-Sources/actions/workflows/validate.yml/badge.svg)](https://github.com/merteren97/AtrisStream-Sources/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Schema v2](https://img.shields.io/badge/Schema-v2-7c3aed.svg)](schemas/repo.schema.json)
-[![Providers: 7 Active Native](https://img.shields.io/badge/Providers-7%20Active%20Native-10b981.svg)](repo.json)
+[![Providers: 9 Active Native](https://img.shields.io/badge/Providers-9%20Active%20Native-10b981.svg)](repo.json)
 [![Clients: Desktop | Android TV | webOS TV | Mobile | iOS](https://img.shields.io/badge/Clients-Desktop%20%7C%20Android%20TV%20%7C%20webOS%20TV%20%7C%20Mobile%20%7C%20iOS-0ea5e9.svg)](https://github.com/merteren97/AtrisStream)
 
 [English](README.md) · [Türkçe](README-TR.md) · [AtrisStream](https://github.com/merteren97/AtrisStream) · [Repository Index](repo.json)
@@ -21,7 +21,7 @@
 **AtrisStream Sources** is a standalone, cryptographically verified provider repository for [AtrisStream](https://github.com/merteren97/AtrisStream). It decouples media source integrations from application releases and runs the same sandboxed QuickJS and JSON manifest contracts across **Desktop**, **Android TV**, **LG webOS TV**, **Android Mobile**, and **iOS**.
 
 - **Zero-install distribution**: Published directly via a v2 JSON repository index (`schemaVersion: 2`) with SHA-256 plugin digests.
-- **Native playback first**: All 7 active providers resolve direct HLS/MP4 streams and external or embedded subtitles.
+- **Native playback first**: All 9 active providers resolve direct HLS/MP4 streams and external or embedded subtitles.
 - **Cross-platform parity**: Identical QuickJS plugin runtime (`getHome`, `browse`, `search`, `getDetails`, `getEpisodes`, `getStreams`) across Rust, Kotlin, and TypeScript engines.
 - **Automated CI verification**: Every commit and pull request is validated for schema compliance, SHA-256 integrity, and sandboxed VM execution.
 
@@ -46,17 +46,19 @@ https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/repo.json
 
 ## Active Provider Catalog
 
-All **7** active providers in [`repo.json`](repo.json) (`v2.0.0`) use `driverType: "JS_PLUGIN"`, `status: "stable"`, and `playbackMode: "native"`:
+All **9** active providers in [`repo.json`](repo.json) (`v2.0.0`) use `driverType: "JS_PLUGIN"`, `status: "stable"`, and `playbackMode: "native"`:
 
 | Provider | ID | Version | Media Types | Languages | Status | Mode | Min App | Highlights |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Racz** | `racz` | `1.0.0` | `MOVIE`, `TV`, `ANIME` | `tr`, `en` | `stable` | `native` | `0.1.3` | HLS/MP4 playback with external subtitles (`subtitles.vidy.st`) |
+| **Racz** | `racz` | `1.0.3` | `MOVIE`, `TV`, `ANIME` | `tr`, `en` | `stable` | `native` | `0.1.3` | HLS/MP4 playback with external subtitles (`subtitles.vidy.st`) |
 | **CNO Anime** | `cno` | `1.0.0` | `ANIME` | `en` | `stable` | `native` | `0.1.3` | HLS (`/hls/.../master.m3u8`) with embedded multi-audio & subtitles |
 | **TRAnimeİzle** | `tranimeizle` | `1.1.1` | `ANIME` | `tr` | `stable` | `native` | `0.2.5` | 6 `browsePresets`, `__NUXT_DATA__` parsing, cookie-bound HLS playlists |
-| **720pizle** | `hdfull720pizle` | `1.0.0` | `MOVIE`, `TV` | `tr` | `stable` | `native` | `0.2.5` | `browsePresets`, AES-256-CBC (`hotstream.club`) HLS & external SRT subtitles |
-| **Movy.sx (TR)** | `movy` | `1.0.1` | `MOVIE`, `TV`, `ANIME` | `tr`, `en` | `stable` | `native` | `0.2.5` | `browsePresets`, `__NEXT_DATA__`, HLS/MP4 & external subtitles (`subtitles.vidy.st`) |
-| **ReAnime** | `reanime` | `1.0.0` | `ANIME` | `en`, `ja` | `stable` | `native` | `0.2.5` | `browsePresets`, FlixCloud (`flixcloud.cc`) HLS playback & subtitles |
-| **AnimeX** | `animex` | `1.0.0` | `ANIME` | `en`, `ja` | `stable` | `native` | `0.2.5` | `browsePresets`, AniList GraphQL metadata + FlixCloud HLS & subtitles |
+| **720pizle** | `hdfull720pizle` | `1.1.0` | `MOVIE`, `TV` | `tr` | `stable` | `native` | `0.2.5` | `browsePresets`, AES-256-CBC (`hotstream.club`) HLS & external SRT subtitles |
+| **Movy.sx (TR)** | `movy` | `1.0.3` | `MOVIE`, `TV`, `ANIME` | `tr`, `en` | `stable` | `native` | `0.2.5` | `browsePresets`, `__NEXT_DATA__`, HLS/MP4 & external subtitles (`subtitles.vidy.st`) |
+| **ReAnime** | `reanime` | `1.0.1` | `ANIME` | `en`, `ja` | `stable` | `native` | `0.2.5` | `browsePresets`, FlixCloud (`flixcloud.cc`) HLS playback & subtitles |
+| **AnimeX** | `animex` | `1.0.2` | `ANIME` | `en`, `ja` | `stable` | `native` | `0.2.5` | `browsePresets`, AniList GraphQL metadata + FlixCloud HLS & subtitles |
+| **Vumeto** | `vumeto` | `1.0.1` | `MOVIE`, `TV` | `en` | `stable` | `native` | `0.2.5` | Direct HLS playback via `player.vumeto.live` with external subtitles |
+| **Bingr** | `bingr` | `1.0.0` | `MOVIE`, `TV` | `en`, `tr` | `stable` | `native` | `0.2.5` | Direct multi-audio HLS playback extracted from `bingr.st` watch pages |
 
 > Integration review notes and historical entries (such as `basement`, marked `offline` and removed from `repo.json`) are tracked in [`candidates.json`](candidates.json).
 
@@ -94,9 +96,9 @@ The repository index conforms to [`schemas/repo.schema.json`](schemas/repo.schem
 
 ```text
 AtrisStream-Sources/
-├── repo.json                     # Installable v2 source index (7 active providers)
+├── repo.json                     # Installable v2 source index (9 active providers)
 ├── candidates.json               # Integration review records & historical status
-├── plugins/                      # Published QuickJS providers (racz, cno, tranimeizle, hdfull720pizle, movy, reanime, animex)
+├── plugins/                      # Published QuickJS providers (racz, cno, tranimeizle, hdfull720pizle, movy, reanime, animex, vumeto, bingr)
 │   └── README.md
 ├── scripts/
 │   ├── build-plugins.cjs         # Deterministic LF normalizer, SHA-256 hasher & repo.json builder
