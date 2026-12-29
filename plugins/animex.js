@@ -1071,7 +1071,41 @@ function resolveFlixcloudSubUrl(rawUrl) {
   return FLIXCLOUD_BASE + '/' + s;
 }
 
-function collectFlixSubtitles(arr, out, seenUrls) {
+function normalizeFlixHost(rawHost) {
+  var h = String(rawHost || '').trim();
+  if (!h) return null;
+  h = h.replace(/^https?:\/\//i, '').replace(/^\/\//, '');
+  var slashIdx = h.indexOf('/');
+  if (slashIdx >= 0) h = h.slice(0, slashIdx);
+  var qIdx = h.indexOf('?');
+  if (qIdx >= 0) h = h.slice(0, qIdx);
+  var hashIdx = h.indexOf('#');
+  if (hashIdx >= 0) h = h.slice(0, hashIdx);
+  h = h.trim().toLowerCase();
+  return h || null;
+}
+
+function isDeadFlixSubHost(host) {
+  var h = String(host || '').toLowerCase().split(':')[0];
+  return h === 'lostdreamland.cc' || (h.length > 17 && h.slice(-17) === '.lostdreamland.cc');
+}
+
+function applyFlixSubFallbackHost(resolvedUrl, fallbackHost) {
+  var normHost = normalizeFlixHost(fallbackHost);
+  if (!normHost) return { url: resolvedUrl, fallbackUrls: [] };
+  var m = String(resolvedUrl).match(/^(https?:)\/\/([^\/?#]+)(.*)$/i);
+  if (!m) return { url: resolvedUrl, fallbackUrls: [] };
+  var currentHost = m[2].toLowerCase();
+  if (currentHost === normHost) return { url: resolvedUrl, fallbackUrls: [] };
+  var pathAndQuery = m[3] || '';
+  var mirrorUrl = 'https://' + normHost + pathAndQuery;
+  if (isDeadFlixSubHost(currentHost)) {
+    return { url: mirrorUrl, fallbackUrls: [resolvedUrl] };
+  }
+  return { url: resolvedUrl, fallbackUrls: [mirrorUrl] };
+}
+
+function collectFlixSubtitles(arr, out, seenUrls, fallbackHost) {
   if (!Array.isArray(arr)) return;
   for (var i = 0; i < arr.length; i++) {
     var sub = arr[i];
@@ -1079,22 +1113,30 @@ function collectFlixSubtitles(arr, out, seenUrls) {
     var rawUrl = sub.url || sub.file || sub.src;
     if (typeof rawUrl !== 'string' || !rawUrl.trim()) continue;
     var resolved = resolveFlixcloudSubUrl(rawUrl);
-    if (!resolved || seenUrls[resolved]) continue;
+    if (!resolved) continue;
+    var applied = applyFlixSubFallbackHost(resolved, fallbackHost);
+    var primaryUrl = applied.url;
+    if (seenUrls[primaryUrl] || seenUrls[resolved]) continue;
+    seenUrls[primaryUrl] = true;
     seenUrls[resolved] = true;
     var lang = String(sub.lang || sub.language || sub.srclang || 'en').trim() || 'en';
     var label = String(sub.label || sub.display || sub.name || lang.toUpperCase()).trim() || lang.toUpperCase();
-    var lower = resolved.toLowerCase();
+    var lower = primaryUrl.toLowerCase();
     var format = 'VTT';
     if (lower.indexOf('.srt') >= 0) format = 'SRT';
     else if (lower.indexOf('.ass') >= 0) format = 'ASS';
-    out.push({
-      url: resolved,
+    var track = {
+      url: primaryUrl,
       language: lang,
       label: label,
       format: format,
       headers: { 'Referer': FLIXCLOUD_BASE + '/' },
       isExternal: false
-    });
+    };
+    if (applied.fallbackUrls.length > 0) {
+      track.fallbackUrls = applied.fallbackUrls;
+    }
+    out.push(track);
   }
 }
 
@@ -1203,22 +1245,33 @@ function extractFlixcloudStreams(embedUrlOrId, serverName) {
   var streamUrl = plaintext;
   var subtitles = [];
   var seenSubs = {};
+  var subtitleFallbackHost = null;
+  if (typeof obj.subtitle_fallback_host === 'string' && obj.subtitle_fallback_host.trim()) {
+    subtitleFallbackHost = obj.subtitle_fallback_host.trim();
+  } else if (obj.w_obj && typeof obj.w_obj.subtitle_fallback_host === 'string' && obj.w_obj.subtitle_fallback_host.trim()) {
+    subtitleFallbackHost = obj.w_obj.subtitle_fallback_host.trim();
+  } else if (apiJson && typeof apiJson.subtitle_fallback_host === 'string' && apiJson.subtitle_fallback_host.trim()) {
+    subtitleFallbackHost = apiJson.subtitle_fallback_host.trim();
+  }
 
   if (plaintext.charAt(0) === '{') {
     try {
       var mObj = JSON.parse(plaintext);
       if (mObj && typeof mObj === 'object') {
         streamUrl = mObj.url || mObj.m3u8 || mObj.source || streamUrl;
-        collectFlixSubtitles(mObj.subtitles, subtitles, seenSubs);
-        collectFlixSubtitles(mObj.tracks, subtitles, seenSubs);
+        var mSubFallback = (typeof mObj.subtitle_fallback_host === 'string' && mObj.subtitle_fallback_host.trim())
+          ? mObj.subtitle_fallback_host.trim()
+          : subtitleFallbackHost;
+        collectFlixSubtitles(mObj.subtitles, subtitles, seenSubs, mSubFallback);
+        collectFlixSubtitles(mObj.tracks, subtitles, seenSubs, mSubFallback);
       }
     } catch (_) {}
   }
 
-  collectFlixSubtitles(obj.subtitles, subtitles, seenSubs);
-  collectFlixSubtitles(obj.tracks, subtitles, seenSubs);
-  collectFlixSubtitles(apiJson.subtitles, subtitles, seenSubs);
-  collectFlixSubtitles(apiJson.tracks, subtitles, seenSubs);
+  collectFlixSubtitles(obj.subtitles, subtitles, seenSubs, subtitleFallbackHost);
+  collectFlixSubtitles(obj.tracks, subtitles, seenSubs, subtitleFallbackHost);
+  collectFlixSubtitles(apiJson.subtitles, subtitles, seenSubs, subtitleFallbackHost);
+  collectFlixSubtitles(apiJson.tracks, subtitles, seenSubs, subtitleFallbackHost);
 
   var headers = {
     'Referer': FLIXCLOUD_BASE + '/',

@@ -21,7 +21,10 @@ var ANIME_API = 'https://anime.vidy.st/api';
 var STREAM_API = 'https://api.wecollege.net';
 var SUBTITLE_API = 'https://subtitles.vidy.st';
 var SERVERS = ['miami', 'boise', 'seattle', 'phoenix', 'nashville', 'chicago', 'vegas'];
-var MAX_SERVER_ATTEMPTS = 4;
+var MAX_SERVER_ATTEMPTS = SERVERS.length;
+var MAX_DISTINCT_SERVERS = 3;
+var MAX_STREAMS_PER_SERVER = 2;
+var SEED_CACHE_TTL_MS = 8 * 60 * 1000;
 
 var RACZ_HEADERS = JSON.stringify({
   'Referer': 'https://www.racz.to/',
@@ -39,6 +42,7 @@ var SHA256_K = [
 
 var detailsCache = {};
 var animeEpisodesCache = {};
+var seedCache = {};
 
 function fetchText(url, headersJson) {
   var body = httpGet(url, headersJson || '{}');
@@ -548,6 +552,45 @@ function qualityPriority(q) {
   return 6;
 }
 
+function detectStreamFormat(server, source) {
+  var url = String((source && source.url) || '').toLowerCase();
+  var rawType = String((source && (source.type || source.format)) || '').toLowerCase();
+  var srv = String(server || '').toLowerCase();
+  if (url.indexOf('.mpd') >= 0 || rawType.indexOf('dash') >= 0 || rawType.indexOf('mpd') >= 0 || srv === 'nashville') {
+    return 'DASH';
+  }
+  if (url.indexOf('.mp4') >= 0 || rawType.indexOf('mp4') >= 0) {
+    return 'MP4';
+  }
+  return 'HLS';
+}
+
+function formatPriority(fmt) {
+  var f = String(fmt || '').toUpperCase();
+  if (f === 'HLS') return 1;
+  if (f === 'MP4') return 2;
+  if (f === 'DASH') return 3;
+  return 4;
+}
+
+function isForbiddenError(err) {
+  var msg = String(err && err.message ? err.message : err);
+  return /\b403\b|forbidden/i.test(msg);
+}
+
+function getSeed(mediaId, forceRefresh) {
+  var key = String(mediaId);
+  var now = Date.now();
+  if (!forceRefresh && seedCache[key] && seedCache[key].expiresAt > now) {
+    return seedCache[key].seed;
+  }
+  var seedRes = fetchJson(STREAM_API + '/seed?mediaId=' + encodeURIComponent(key), RACZ_HEADERS);
+  var seed = seedRes && seedRes.seed;
+  if (!seed) throw new Error('Failed to acquire stream seed');
+  seedCache[key] = { seed: seed, expiresAt: now + SEED_CACHE_TTL_MS };
+  return seed;
+}
+
 function getStreams(id, type, season, episode) {
   var parsed = parseMediaId(id, type);
   if (parsed.type === 'ANIME') {
@@ -560,9 +603,8 @@ function getStreams(id, type, season, episode) {
     info = detailsCache[id];
   }
 
-  var seedRes = fetchJson(STREAM_API + '/seed?mediaId=' + encodeURIComponent(parsed.tmdbId), RACZ_HEADERS);
-  var seed = seedRes && seedRes.seed;
-  if (!seed) throw new Error('Failed to acquire stream seed');
+  var seed = getSeed(parsed.tmdbId, false);
+  var seedRefreshed = false;
 
   var mediaType = parsed.type === 'TV' ? 'tv' : 'movie';
   var sNum = parsed.type === 'TV' ? Math.max(1, Number(season) || 1) : 1;
@@ -573,56 +615,89 @@ function getStreams(id, type, season, episode) {
   var subtitles = [];
   var seenUrls = {};
   var seenSubUrls = {};
+  var distinctServers = 0;
   var maxAttempts = Math.min(SERVERS.length, MAX_SERVER_ATTEMPTS);
 
   for (var i = 0; i < maxAttempts; i++) {
-    if (streams.length >= 3) break;
+    if (distinctServers >= MAX_DISTINCT_SERVERS) break;
     var server = SERVERS[i];
-    try {
-      var url = STREAM_API + '/' + server + '/sources?title=' + encodeURIComponent(info.title) +
-        '&mediaType=' + mediaType +
-        '&year=' + encodeURIComponent(info.year || '') +
-        '&totalSeasons=' + encodeURIComponent(info.totalSeasons || '') +
-        '&episodeId=' + encodeURIComponent(String(eNum)) +
-        '&seasonId=' + encodeURIComponent(String(sNum)) +
-        '&tmdbId=' + encodeURIComponent(parsed.tmdbId) +
-        '&imdbId=' + encodeURIComponent(info.imdbId || '') +
-        '&seed=' + encodeURIComponent(seed);
+    var attempt = 0;
+    while (attempt < 2) {
+      attempt += 1;
+      try {
+        var url = STREAM_API + '/' + server + '/sources?title=' + encodeURIComponent(info.title) +
+          '&mediaType=' + mediaType +
+          '&year=' + encodeURIComponent(info.year || '') +
+          '&totalSeasons=' + encodeURIComponent(info.totalSeasons || '') +
+          '&episodeId=' + encodeURIComponent(String(eNum)) +
+          '&seasonId=' + encodeURIComponent(String(sNum)) +
+          '&tmdbId=' + encodeURIComponent(parsed.tmdbId) +
+          '&imdbId=' + encodeURIComponent(info.imdbId || '') +
+          '&seed=' + encodeURIComponent(seed);
 
-      var raw = fetchText(url, RACZ_HEADERS);
-      var encPayload = raw;
-      if (raw.charAt(0) === '{') {
-        var wrapped = JSON.parse(raw);
-        encPayload = wrapped.payload || wrapped.data || raw;
-      }
-      var decoded = JSON.parse(decryptMvm1(encPayload, seed, parsed.tmdbId));
-      var sources = decoded.sources || [];
-      for (var j = 0; j < sources.length; j++) {
-        var s = sources[j];
-        if (!s || !s.url || seenUrls[s.url]) continue;
-        seenUrls[s.url] = true;
-        streams.push({
-          url: s.url,
-          quality: s.quality || 'Auto',
-          format: s.url.indexOf('.mp4') >= 0 ? 'MP4' : 'HLS',
-          serverName: server,
-          headers: headers
+        var raw = fetchText(url, RACZ_HEADERS);
+        var encPayload = raw;
+        if (raw.charAt(0) === '{') {
+          var wrapped = JSON.parse(raw);
+          encPayload = wrapped.payload || wrapped.data || raw;
+        }
+        var decoded = JSON.parse(decryptMvm1(encPayload, seed, parsed.tmdbId));
+        var sources = decoded.sources || [];
+        var serverStreams = [];
+        for (var j = 0; j < sources.length; j++) {
+          var s = sources[j];
+          if (!s || !s.url || seenUrls[s.url]) continue;
+          seenUrls[s.url] = true;
+          serverStreams.push({
+            url: s.url,
+            quality: s.quality || 'Auto',
+            format: detectStreamFormat(server, s),
+            serverName: server,
+            headers: headers
+          });
+        }
+        serverStreams.sort(function (a, b) {
+          var fp = formatPriority(a.format) - formatPriority(b.format);
+          if (fp !== 0) return fp;
+          return qualityPriority(a.quality) - qualityPriority(b.quality);
         });
-      }
-      if (Array.isArray(decoded.subtitles)) {
-        for (var k = 0; k < decoded.subtitles.length; k++) {
-          var track = mapSubtitleTrack(decoded.subtitles[k], headers, false);
-          if (track && !seenSubUrls[track.url]) {
-            seenSubUrls[track.url] = true;
-            subtitles.push(track);
+        var addedNonDash = false;
+        for (var sc = 0; sc < serverStreams.length && sc < MAX_STREAMS_PER_SERVER; sc++) {
+          streams.push(serverStreams[sc]);
+          if (serverStreams[sc].format !== 'DASH') {
+            addedNonDash = true;
           }
         }
+        if (addedNonDash) {
+          distinctServers += 1;
+        }
+        if (Array.isArray(decoded.subtitles)) {
+          for (var k = 0; k < decoded.subtitles.length; k++) {
+            var track = mapSubtitleTrack(decoded.subtitles[k], headers, false);
+            if (track && !seenSubUrls[track.url]) {
+              seenSubUrls[track.url] = true;
+              subtitles.push(track);
+            }
+          }
+        }
+        break;
+      } catch (err) {
+        if (isForbiddenError(err) && !seedRefreshed) {
+          try {
+            seed = getSeed(parsed.tmdbId, true);
+            seedRefreshed = true;
+            continue;
+          } catch (_) {}
+        }
+        break;
       }
-    } catch (_) {}
+    }
   }
 
-  // Prefer 1080p/720p over 2160p on initial auto-pick while keeping 2160p selectable
+  // Prefer HLS > MP4 > DASH, and 1080p/720p over 2160p on initial auto-pick while keeping 2160p selectable
   streams.sort(function (a, b) {
+    var fp = formatPriority(a.format) - formatPriority(b.format);
+    if (fp !== 0) return fp;
     return qualityPriority(a.quality) - qualityPriority(b.quality);
   });
 

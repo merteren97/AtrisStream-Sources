@@ -24,7 +24,7 @@
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.1.3",
-      "sha256": "2f3dff4344d92318f6d43e0326b5a954520cadc4f3d53ffd3191472d3d623c98"
+      "sha256": "6224f1953e3e62eee8522a6bd9bad88059be90238e4cba999184b9dd5facf371"
     },
     {
       "id": "cno",
@@ -119,7 +119,7 @@
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
-      "sha256": "a1701376cbfac3a53a5cdfb97dc2bf8ad1c31d3c471870d7300137a8037f7c5f"
+      "sha256": "d09ad1c1b820c37a33f8ca48c2c01b99e3757781a7fe3166f72c3767bf7dcdd5"
     },
     {
       "id": "animex",
@@ -138,7 +138,7 @@
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
-      "sha256": "71083cd9323c80a4b30c403638ab6dee335008498f9a20a21b5d14606d9cd3c5"
+      "sha256": "b4552119d899d230f5240231ffe915aefffda427508c3adc8938fdc5fc37e2e7"
     },
     {
       "id": "vumeto",
@@ -177,7 +177,7 @@
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
-      "sha256": "ab9546409242b11db5f743cd6a827b55f1380ba0aa7f6914eb7e12132cb572b8"
+      "sha256": "0c7dbc2514dd23e4806b11135eb78f46c2f119dd39afa21857284a30adb47d3d"
     }
   ]
 }

@@ -1669,6 +1669,226 @@ test('bingr.js mock E2E contract for Movie, TV, HLS playlist inspection, and err
   assert.throws(() => context.getDetails('movie:999', 'MOVIE'), /Simulated network failure/);
 });
 
+function sealBingrPayloadForTest(obj, nonceBytes) {
+  const key = 'vY7#qL2!mZ9@wK4$';
+  const nonce = nonceBytes || Buffer.from([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  const plain = Buffer.from(JSON.stringify(obj), 'utf8');
+  const st = [0, 0, 0, 0];
+  for (let idx = 0; idx < 4; idx++) {
+    let h = (0x811c9dc5 ^ Math.imul(0x9e3779b9, idx)) >>> 0;
+    for (let k = 0; k < key.length; k++) {
+      h = Math.imul(h ^ key.charCodeAt(k), 0x01000193) >>> 0;
+    }
+    for (let n = 0; n < 12; n++) {
+      h = Math.imul(h ^ (nonce[n] & 0xff), 0x01000193) >>> 0;
+    }
+    st[idx] = h;
+  }
+  let [a, b, c, d] = st;
+  let word = 0;
+  const cipher = Buffer.alloc(plain.length);
+  for (let i = 0; i < plain.length; i++) {
+    if ((i & 3) === 0) {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      let t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      word = t >>> 0;
+    }
+    cipher[i] = (plain[i] ^ ((word >>> ((i & 3) * 8)) & 255)) & 0xff;
+  }
+  const combined = Buffer.concat([nonce, cipher]);
+  return 'v1.' + combined.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+test('bingr.js unseals multi-server payloads and prefers English over Hindi-only orbit', () => {
+  const script = read('plugins/bingr.js');
+  const sealedInit = sealBingrPayloadForTest({
+    providers: [{ id: 'orbit' }, { id: 'prism' }, { id: 'zephyr' }]
+  });
+  const sealedPrism = sealBingrPayloadForTest({
+    sources: [
+      { url: 'https://cdn.prism.example/hi-1080.mp4', quality: '1080p', lang: 'Hindi' },
+      { url: 'https://cdn.prism.example/en-1080.mp4', quality: '1080p', lang: 'English' },
+      { url: 'https://cdn.prism.example/en-720.mp4', quality: '720p', lang: 'en' }
+    ],
+    subtitles: [
+      { url: 'https://subs.prism.example/en.vtt', lang: 'en', label: 'English' }
+    ]
+  });
+  const sealedZephyr = sealBingrPayloadForTest({
+    sources: [
+      { url: 'https://cdn.zephyr.example/en/master.m3u8', quality: 'Auto', lang: 'English' }
+    ]
+  });
+
+  const hindiOnlyOrbitM3u8 = [
+    '#EXTM3U',
+    '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="Hindi",LANGUAGE="hi",DEFAULT=YES,AUTOSELECT=YES',
+    '#EXT-X-STREAM-INF:BANDWIDTH=4000000,RESOLUTION=1920x1080,AUDIO="audio"',
+    '1080/index.m3u8'
+  ].join('\n');
+
+  const requestedUrls = [];
+  const context = vm.createContext({
+    httpGet(url) {
+      requestedUrls.push(url);
+      if (url === 'https://bingr.st/watch/tv/153312/1/1') {
+        return `<html><script>self.__next_f.push([1,"{\\"token\\":\\"tok-123\\",\\"sealed\\":\\"${sealedInit}\\",\\"src\\":\\"https:\\/\\/orbit.example\\/master.m3u8\\"}"])</script></html>`;
+      }
+      if (url === 'https://orbit.example/master.m3u8') {
+        return hindiOnlyOrbitM3u8;
+      }
+      if (url === 'https://bingr.st/api/sources?kind=tv&t=tok-123&provider=prism&tmdb=153312&s=1&e=1') {
+        return sealedPrism;
+      }
+      if (url === 'https://bingr.st/api/sources?kind=tv&t=tok-123&provider=zephyr&tmdb=153312&s=1&e=1') {
+        return sealedZephyr;
+      }
+      throw new Error('Unexpected URL in mock: ' + url);
+    },
+    httpPost() { return '{}'; }
+  });
+
+  vm.runInContext(script, context, { timeout: 2000 });
+
+  // Verify direct round-trip of unsealPayload
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(context.unsealPayload(sealedPrism))),
+    {
+      sources: [
+        { url: 'https://cdn.prism.example/hi-1080.mp4', quality: '1080p', lang: 'Hindi' },
+        { url: 'https://cdn.prism.example/en-1080.mp4', quality: '1080p', lang: 'English' },
+        { url: 'https://cdn.prism.example/en-720.mp4', quality: '720p', lang: 'en' }
+      ],
+      subtitles: [
+        { url: 'https://subs.prism.example/en.vtt', lang: 'en', label: 'English' }
+      ]
+    }
+  );
+
+  const res = context.getStreams('tv:153312', 'TV', 1, 1);
+  assert.equal(res.streams.length, 5);
+  // English streams (HLS zephyr first, then MP4 prism) come before Hindi-only streams
+  assert.equal(res.streams[0].url, 'https://cdn.zephyr.example/en/master.m3u8');
+  assert.equal(res.streams[0].audioLang, 'en');
+  assert.equal(res.streams[0].format, 'HLS');
+  assert.equal(res.streams[0].serverName, 'Bingr Zephyr (English)');
+  assert.equal(res.streams[1].url, 'https://cdn.prism.example/en-1080.mp4');
+  assert.equal(res.streams[1].audioLang, 'en');
+  assert.equal(res.streams[1].format, 'MP4');
+  assert.equal(res.streams[1].serverName, 'Bingr Prism (English)');
+  // Hindi-only orbit stream is preserved at the end
+  assert.ok(res.streams.some(s => s.url === 'https://orbit.example/master.m3u8' && s.audioLang === 'hi'));
+  assert.ok(res.streams.at(-1).audioLang === 'hi');
+  // Subtitles extracted
+  assert.equal(res.subtitles.length, 1);
+  assert.equal(res.subtitles[0].url, 'https://subs.prism.example/en.vtt');
+  assert.equal(res.subtitles[0].language, 'en');
+  // Only servers in sealed providers list (plus preferred filter) were queried
+  assert.ok(!requestedUrls.some(u => u.includes('provider=flux')));
+});
+
+test('racz.js caches seeds, retries once on 403, diversifies across servers, and labels DASH', () => {
+  const script = read('plugins/racz.js');
+  let seedCalls = 0;
+  let boiseFailOnce = true;
+  const serverHits = [];
+
+  const makeEnc = (sources, seed) => encryptMvm1ForTest(JSON.stringify({ sources, subtitles: [] }), seed, 550);
+
+  const context = vm.createContext({
+    httpGet(url) {
+      if (url.includes('/3/movie/550')) {
+        return JSON.stringify({
+          id: 550,
+          title: 'Fight Club',
+          original_title: 'Fight Club',
+          release_date: '1999-10-15',
+          vote_average: 8.4,
+          genres: [],
+          external_ids: { imdb_id: 'tt0137523' }
+        });
+      }
+      if (url.includes('/seed?mediaId=550')) {
+        seedCalls += 1;
+        return JSON.stringify({ seed: 'seed-v' + seedCalls });
+      }
+      if (url.includes('/miami/sources')) {
+        serverHits.push('miami');
+        const activeSeed = new URL(url).searchParams.get('seed');
+        return makeEnc([
+          { quality: '2160p', url: 'https://moon.goldenkite.top/vd/2160.m3u8' },
+          { quality: '1080p', url: 'https://moon.goldenkite.top/vd/1080.m3u8' },
+          { quality: '720p', url: 'https://moon.goldenkite.top/vd/720.m3u8' },
+          { quality: '480p', url: 'https://moon.goldenkite.top/vd/480.m3u8' }
+        ], activeSeed);
+      }
+      if (url.includes('/boise/sources')) {
+        serverHits.push('boise');
+        if (boiseFailOnce) {
+          boiseFailOnce = false;
+          throw new Error('HTTP 403 forbidden');
+        }
+        const activeSeed = new URL(url).searchParams.get('seed');
+        return makeEnc([
+          { quality: '1080p', url: 'https://boise.example/master.m3u8' }
+        ], activeSeed);
+      }
+      if (url.includes('/seattle/sources')) {
+        serverHits.push('seattle');
+        const activeSeed = new URL(url).searchParams.get('seed');
+        return makeEnc([
+          { quality: '720p', url: 'https://seattle.example/master.m3u8' }
+        ], activeSeed);
+      }
+      if (url.includes('/nashville/sources')) {
+        serverHits.push('nashville');
+        const activeSeed = new URL(url).searchParams.get('seed');
+        return makeEnc([
+          { quality: '1080p', url: 'https://nashville.example/manifest.mpd' }
+        ], activeSeed);
+      }
+      if (url.includes('subtitles.vidy.st/search')) {
+        return JSON.stringify([]);
+      }
+      throw new Error('Unexpected URL in mock: ' + url);
+    },
+    httpPost() { return '{}'; }
+  });
+
+  vm.runInContext(script, context, { timeout: 2000 });
+
+  const first = context.getStreams('movie:550', 'MOVIE', null, null);
+  // 403 on boise triggered exactly 1 force-refresh of seed
+  assert.equal(seedCalls, 2);
+  // miami (2 max) + boise (1) + seattle (1) = 4 streams across 3 distinct servers
+  const servers = new Set(first.streams.map(s => s.serverName));
+  assert.ok(servers.has('miami'));
+  assert.ok(servers.has('boise'));
+  assert.ok(servers.has('seattle'));
+  assert.equal(first.streams.filter(s => s.serverName === 'miami').length, 2);
+  assert.ok(first.streams.every(s => s.format === 'HLS'));
+
+  // Second call should reuse cached seed (no extra /seed call)
+  const second = context.getStreams('movie:550', 'MOVIE', null, null);
+  assert.equal(seedCalls, 2);
+  assert.equal(second.streams.length, 4);
+
+  // DASH detection & deprioritization (nashville / .mpd)
+  assert.equal(context.detectStreamFormat('nashville', { url: 'https://nashville.example/stream' }), 'DASH');
+  assert.equal(context.detectStreamFormat('phoenix', { url: 'https://phoenix.example/manifest.mpd' }), 'DASH');
+  assert.equal(context.detectStreamFormat('phoenix', { url: 'https://phoenix.example/stream', type: 'application/dash+xml' }), 'DASH');
+  assert.equal(context.detectStreamFormat('miami', { url: 'https://miami.example/video.mp4' }), 'MP4');
+  assert.equal(context.detectStreamFormat('miami', { url: 'https://miami.example/master.m3u8' }), 'HLS');
+  assert.ok(context.formatPriority('HLS') < context.formatPriority('MP4'));
+  assert.ok(context.formatPriority('MP4') < context.formatPriority('DASH'));
+});
+
 test('build-plugins.cjs --check passes with zero drift', () => {
   const output = execFileSync(process.execPath, [path.join(root, 'scripts/build-plugins.cjs'), '--check'], {
     cwd: root,
