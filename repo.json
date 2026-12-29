@@ -17,14 +17,14 @@
         "tr",
         "en"
       ],
-      "version": "1.0.3",
+      "version": "1.0.4",
       "description": "Turkish & English movies, TV series, and anime with native HLS/MP4 playback and subtitles.",
       "driverType": "JS_PLUGIN",
       "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/racz.js",
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.1.3",
-      "sha256": "6224f1953e3e62eee8522a6bd9bad88059be90238e4cba999184b9dd5facf371"
+      "sha256": "9e3dc6273f71037d4cfe13f9a84c74d7d7a4ca3aeb207a68251858953eb1f427"
     },
     {
       "id": "cno",
@@ -112,14 +112,14 @@
         "en",
         "ja"
       ],
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "English & Japanese anime with native FlixCloud HLS playback and subtitles via ReAnime.",
       "driverType": "JS_PLUGIN",
       "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/reanime.js",
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
-      "sha256": "d09ad1c1b820c37a33f8ca48c2c01b99e3757781a7fe3166f72c3767bf7dcdd5"
+      "sha256": "f5aa47f404e8f93d7960ba687d0cc22d024868daee2b784df7f90fc62fe9530a"
     },
     {
       "id": "animex",
@@ -131,14 +131,14 @@
         "en",
         "ja"
       ],
-      "version": "1.0.2",
+      "version": "1.0.3",
       "description": "English & Japanese anime with native FlixCloud HLS playback and subtitles via AnimeX.",
       "driverType": "JS_PLUGIN",
       "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/animex.js",
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
-      "sha256": "b4552119d899d230f5240231ffe915aefffda427508c3adc8938fdc5fc37e2e7"
+      "sha256": "d9cdccda0fe12b2ebab51fb552836bac8b2116084bafb14b042edcdb3959dcf1"
     },
     {
       "id": "vumeto",
@@ -170,14 +170,14 @@
         "en",
         "tr"
       ],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "English & Turkish movies and TV series with native multi-audio HLS playback via Bingr.",
       "driverType": "JS_PLUGIN",
       "manifestUrl": "https://raw.githubusercontent.com/merteren97/AtrisStream-Sources/main/plugins/bingr.js",
       "status": "stable",
       "playbackMode": "native",
       "minAppVersion": "0.2.5",
-      "sha256": "0c7dbc2514dd23e4806b11135eb78f46c2f119dd39afa21857284a30adb47d3d"
+      "sha256": "4f8340aae618d0228a9c447027c1312995d3d16388b5f7c1e91589cfbb1d8b21"
     }
   ]
 }

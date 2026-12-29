@@ -11,7 +11,7 @@ var manifest = {
     "tr",
     "en"
   ],
-  "version": "1.0.3"
+  "version": "1.0.4"
 };
 
 var TMDB_BASE = 'https://db.wecollege.net/3';

@@ -9,7 +9,7 @@ var manifest = {
     "en",
     "ja"
   ],
-  "version": "1.0.2",
+  "version": "1.0.3",
   "browsePresets": [
     {
       "id": "trending",
