@@ -140,7 +140,7 @@ test('repo.json satisfies every rule in schemas/repo.schema.json and sha256 inte
     assertHttpsUri(index.homepage, 'repo.homepage');
   }
   assert.ok(Array.isArray(index.sources));
-  assert.equal(index.sources.length, 9);
+  assert.equal(index.sources.length, 8);
 
   const ids = new Set();
   const files = new Set();
@@ -929,139 +929,6 @@ test('hdfull720pizle.js QuickJS VM contract, AES-256-CBC decryption, browse/sear
 
   mode = 'throw';
   assert.throws(() => context.getDetails('unknown-slug', 'MOVIE'), /Simulated network failure/);
-});
-
-test('movy.js mock E2E contract for Movie, TV, Anime and mvm1 cipher in QuickJS-like VM', () => {
-  const script = read('plugins/movy.js');
-  const seed = 'movy-seed-2026';
-  const context = vm.createContext({
-    httpGet(url) {
-      if (url === 'https://www.movy.sx/tr') {
-        const nextData = {
-          props: {
-            pageProps: {
-              defaultSections: [
-                {
-                  name: 'Popüler Filmler',
-                  movies: [{ id: 550, title: 'Fight Club', mediaType: 'movie', poster: '/fc.jpg', release_date: '1999-10-15', vote_average: 8.4 }]
-                }
-              ],
-              recent4k: [{ id: 1396, title: 'Breaking Bad', slug: '/tv/1396', mediaType: 'tv', poster: '/bb.jpg' }]
-            }
-          }
-        };
-        return `<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(nextData)}</script></html>`;
-      }
-      if (url.startsWith('https://db.wecollege.net/3/discover/movie')) {
-        return JSON.stringify({ total_pages: 3, results: [{ id: 550, title: 'Fight Club', poster_path: '/fc.jpg', release_date: '1999-10-15', vote_average: 8.4 }] });
-      }
-      if (url.startsWith('https://db.wecollege.net/3/search/multi')) {
-        return JSON.stringify({ total_pages: 1, results: [{ id: 550, media_type: 'movie', title: 'Fight Club', poster_path: '/fc.jpg' }] });
-      }
-      if (url.startsWith('https://anime.vidy.st/api/search')) {
-        return JSON.stringify({ results: { totalPages: 1, data: [{ slug: '/tr/anime/frieren', title: 'Frieren', poster: '/fr.jpg', rating: '9.1' }] } });
-      }
-      if (url.startsWith('https://db.wecollege.net/3/movie/550')) {
-        return JSON.stringify({
-          id: 550,
-          title: 'Dövüş Kulübü',
-          original_title: 'Fight Club',
-          overview: 'Test',
-          poster_path: '/fc.jpg',
-          backdrop_path: '/fcb.jpg',
-          release_date: '1999-10-15',
-          vote_average: 8.4,
-          runtime: 139,
-          genres: [{ name: 'Drama' }],
-          credits: { cast: [{ name: 'Brad Pitt' }] },
-          external_ids: { imdb_id: 'tt0137523' }
-        });
-      }
-      if (url.startsWith('https://db.wecollege.net/3/tv/1396/season/1')) {
-        return JSON.stringify({ episodes: [{ episode_number: 1, name: 'Pilot', air_date: '2008-01-20', runtime: 58 }] });
-      }
-      if (url === 'https://api.wecollege.net/seed?mediaId=550') {
-        return JSON.stringify({ seed, ttlMs: 60000 });
-      }
-      if (url.startsWith('https://api.wecollege.net/miami/sources')) {
-        return encryptMvm1ForTest(JSON.stringify({
-          sources: [{ url: 'https://cdn.movy.sx/550/master.m3u8', quality: '1080p' }],
-          subtitles: [{ url: 'https://sub.movy.sx/550.vtt', lang: 'en', label: 'English' }]
-        }), seed, 550);
-      }
-      if (url.startsWith('https://subtitles.vidy.st/search?id=550')) {
-        return JSON.stringify([{ url: 'https://sub.vidy.st/550-tr.srt', language: 'tr', display: 'Türkçe', format: 'srt' }]);
-      }
-      throw new Error('Unexpected URL: ' + url);
-    },
-    httpPost() { return '{}'; }
-  });
-  vm.runInContext(script, context, { timeout: 2000 });
-
-  const home = context.getHome();
-  assert.equal(home.length, 2);
-  assert.equal(home[0].items[0].id, '550');
-  assert.equal(home[1].items[0].type, 'TV');
-
-  const browsed = context.browse('MOVIE', 1, null);
-  assert.equal(browsed.hasNextPage, true);
-  assert.equal(browsed.items[0].posterUrl, 'https://www.movy.sx/img/w342/fc.jpg/q50.webp');
-
-  const searched = context.search('fight', 1);
-  assert.equal(searched.items.length, 2);
-  assert.equal(searched.items[1].id, 'frieren');
-
-  const details = context.getDetails('550', 'MOVIE');
-  assert.equal(details.externalIds.imdbId, 'tt0137523');
-  assert.deepEqual(JSON.parse(JSON.stringify(details.altTitles)), ['Fight Club']);
-
-  const eps = context.getEpisodes('1396', 1);
-  assert.equal(eps[0].id, '1396_s1_e1');
-
-  const streams = context.getStreams('550', 'MOVIE', null, null);
-  assert.equal(streams.streams.length, 1);
-  assert.equal(streams.streams[0].url, 'https://cdn.movy.sx/550/master.m3u8');
-  assert.equal(streams.subtitles.length, 2);
-  assert.equal(streams.subtitles[0].language, 'tr');
-});
-
-test('movy.js extractNextDataJson and getHome handle Turkish İ characters before __NEXT_DATA__', () => {
-  const script = read('plugins/movy.js');
-  const nextData = {
-    props: {
-      pageProps: {
-        defaultSections: [
-          {
-            name: 'Trend Filmler',
-            movies: [{ id: 550, title: 'Fight Club', mediaType: 'movie', poster: '/fc.jpg' }]
-          }
-        ]
-      }
-    }
-  };
-  const prefixWithTurkishI = '<html><head><title>' + 'İ'.repeat(48) + ' İzle</title><script>var s="İİİ";</script></head><body>';
-  const html = `${prefixWithTurkishI}<script id="__NEXT_DATA__" type="application/json">${JSON.stringify(nextData)}</script></body></html>`;
-
-  const context = vm.createContext({
-    httpGet(url) {
-      if (url === 'https://www.movy.sx/tr') return html;
-      throw new Error('Unexpected URL: ' + url);
-    },
-    httpPost() { return '{}'; }
-  });
-  vm.runInContext(script, context, { timeout: 2000 });
-
-  const extracted = context.extractNextDataJson(html);
-  assert.equal(extracted, JSON.stringify(nextData));
-
-  const uppercaseHtml = `${prefixWithTurkishI}<SCRIPT type="application/json" ID='__NEXT_DATA__'>${JSON.stringify(nextData)}</SCRIPT></body></html>`;
-  assert.equal(context.extractNextDataJson(uppercaseHtml), JSON.stringify(nextData));
-
-  const home = context.getHome();
-  assert.equal(home.length, 1);
-  assert.equal(home[0].title, 'Trend Filmler');
-  assert.equal(home[0].items[0].id, '550');
-  assert.equal(home[0].items[0].title, 'Fight Club');
 });
 
 function buildFlixcloudTestFixture({ decryptedPayload, topLevelSubs, topLevelTracks, apiSubs, apiTracks }) {
